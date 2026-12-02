@@ -1,0 +1,259 @@
+{
+    "color": {
+        "white": {
+            "$type": "color",
+            "$value": "#FFFFFF"
+        },
+        "black": {
+            "$type": "color",
+            "$value": "#000000"
+        },
+        "accent": {
+            "default": {
+                "$type": "color",
+                "$value": "#405DFF",
+                "$description": "The default accent. Players can pick their own in OneConfig and the launcher."
+            }
+        },
+        "brand": {
+            "polyfrost": {
+                "$type": "color",
+                "$value": "#405DFF",
+                "$description": "The Polyfrost logo blue."
+            }
+        },
+        "dark": {
+            "well": {
+                "$type": "color",
+                "$value": "#1F262C"
+            },
+            "page": {
+                "$type": "color",
+                "$value": "#11171C"
+            },
+            "chrome": {
+                "$type": "color",
+                "$value": "#141B21"
+            },
+            "surface": {
+                "$type": "color",
+                "$value": "#171F24"
+            },
+            "control": {
+                "$type": "color",
+                "$value": "#1A2229"
+            },
+            "overlay": {
+                "$type": "color",
+                "$value": "#1A2229"
+            },
+            "text": {
+                "$type": "color",
+                "$value": "#D5DBFF"
+            },
+            "text-secondary": {
+                "$type": "color",
+                "$value": "#959CBA"
+            },
+            "link": {
+                "$type": "color",
+                "$value": "#6F99FF"
+            },
+            "shadow": {
+                "$type": "color",
+                "$value": "#02040A"
+            },
+            "scrim": {
+                "$type": "color",
+                "$value": "#05080B"
+            }
+        },
+        "light": {
+            "well": {
+                "$type": "color",
+                "$value": "#C0C7E2"
+            },
+            "page": {
+                "$type": "color",
+                "$value": "#D0D7F3"
+            },
+            "chrome": {
+                "$type": "color",
+                "$value": "#C8CFEB"
+            },
+            "surface": {
+                "$type": "color",
+                "$value": "#E2E6F8"
+            },
+            "control": {
+                "$type": "color",
+                "$value": "#E8EBF9"
+            },
+            "overlay": {
+                "$type": "color",
+                "$value": "#EEF0FB"
+            },
+            "text": {
+                "$type": "color",
+                "$value": "#1B2236"
+            },
+            "text-secondary": {
+                "$type": "color",
+                "$value": "#3D4560"
+            },
+            "link": {
+                "$type": "color",
+                "$value": "#2630D4"
+            },
+            "shadow": {
+                "$type": "color",
+                "$value": "#1B2236"
+            },
+            "scrim": {
+                "$type": "color",
+                "$value": "#1B2236"
+            }
+        },
+        "status": {
+            "danger": {
+                "fill": {
+                    "$type": "color",
+                    "$value": "#D93637"
+                },
+                "ink": {
+                    "$type": "color",
+                    "$value": "#FFFFFF"
+                },
+                "dark": {
+                    "$type": "color",
+                    "$value": "#FB7971"
+                },
+                "light": {
+                    "$type": "color",
+                    "$value": "#971A1E"
+                }
+            },
+            "success": {
+                "fill": {
+                    "$type": "color",
+                    "$value": "#00864F"
+                },
+                "ink": {
+                    "$type": "color",
+                    "$value": "#FFFFFF"
+                },
+                "dark": {
+                    "$type": "color",
+                    "$value": "#19B66F"
+                },
+                "light": {
+                    "$type": "color",
+                    "$value": "#005932"
+                }
+            },
+            "warning": {
+                "fill": {
+                    "$type": "color",
+                    "$value": "#FFA908"
+                },
+                "ink": {
+                    "$type": "color",
+                    "$value": "#1B2236"
+                },
+                "dark": {
+                    "$type": "color",
+                    "$value": "#DC9100"
+                },
+                "light": {
+                    "$type": "color",
+                    "$value": "#6C4500"
+                }
+            },
+            "info": {
+                "fill": {
+                    "$type": "color",
+                    "$value": "#007DAF"
+                },
+                "ink": {
+                    "$type": "color",
+                    "$value": "#FFFFFF"
+                },
+                "dark": {
+                    "$type": "color",
+                    "$value": "#00AAEC"
+                },
+                "light": {
+                    "$type": "color",
+                    "$value": "#005375"
+                }
+            }
+        },
+        "mc": {
+            "0": {
+                "$type": "color",
+                "$value": "#000000"
+            },
+            "1": {
+                "$type": "color",
+                "$value": "#0000AA"
+            },
+            "2": {
+                "$type": "color",
+                "$value": "#00AA00"
+            },
+            "3": {
+                "$type": "color",
+                "$value": "#00AAAA"
+            },
+            "4": {
+                "$type": "color",
+                "$value": "#AA0000"
+            },
+            "5": {
+                "$type": "color",
+                "$value": "#AA00AA"
+            },
+            "6": {
+                "$type": "color",
+                "$value": "#FFAA00"
+            },
+            "7": {
+                "$type": "color",
+                "$value": "#AAAAAA"
+            },
+            "8": {
+                "$type": "color",
+                "$value": "#555555"
+            },
+            "9": {
+                "$type": "color",
+                "$value": "#5555FF"
+            },
+            "$description": "Minecraft's formatting colors, by their section-sign code.",
+            "a": {
+                "$type": "color",
+                "$value": "#55FF55"
+            },
+            "b": {
+                "$type": "color",
+                "$value": "#55FFFF"
+            },
+            "c": {
+                "$type": "color",
+                "$value": "#FF5555"
+            },
+            "d": {
+                "$type": "color",
+                "$value": "#FF55FF"
+            },
+            "e": {
+                "$type": "color",
+                "$value": "#FFFF55"
+            },
+            "f": {
+                "$type": "color",
+                "$value": "#FFFFFF"
+            }
+        }
+    }
+}

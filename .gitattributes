@@ -1,0 +1,10 @@
+*               text=auto eol=lf
+*.bat           text eol=crlf
+LICENSE         text eol=crlf
+
+*.jar           binary
+*.png           binary
+*.ttf           binary
+*.otf           binary
+*.woff          binary
+*.woff2         binary

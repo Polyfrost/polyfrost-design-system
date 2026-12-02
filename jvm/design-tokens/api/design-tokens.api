@@ -1,0 +1,412 @@
+public final class org/polyfrost/design/tokens/BorderWidth {
+	public static final field CONTROL F
+	public static final field HAIRLINE F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/BorderWidth;
+	public static final field SELECTED F
+}
+
+public final class org/polyfrost/design/tokens/Contrast : java/lang/Enum {
+	public static final field High Lorg/polyfrost/design/tokens/Contrast;
+	public static final field Normal Lorg/polyfrost/design/tokens/Contrast;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/design/tokens/Contrast;
+	public static fun values ()[Lorg/polyfrost/design/tokens/Contrast;
+}
+
+public final class org/polyfrost/design/tokens/ControlMetrics {
+	public fun <init> (FFF)V
+	public final fun getHeight ()F
+	public final fun getIconSize ()F
+	public final fun getPaddingX ()F
+}
+
+public final class org/polyfrost/design/tokens/ControlSizes {
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/ControlSizes;
+	public static final field LG Lorg/polyfrost/design/tokens/ControlMetrics;
+	public static final field MD Lorg/polyfrost/design/tokens/ControlMetrics;
+	public static final field SM Lorg/polyfrost/design/tokens/ControlMetrics;
+	public static final field XL Lorg/polyfrost/design/tokens/ControlMetrics;
+}
+
+public final class org/polyfrost/design/tokens/CubicBezier {
+	public fun <init> (FFFF)V
+	public final fun getX1 ()F
+	public final fun getX2 ()F
+	public final fun getY1 ()F
+	public final fun getY2 ()F
+}
+
+public final class org/polyfrost/design/tokens/Durations {
+	public static final field EXIT_RATIO F
+	public static final field FAST I
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Durations;
+	public static final field INSTANT I
+	public static final field MODERATE I
+	public static final field PAGE I
+	public static final field SLOW I
+	public static final field STANDARD I
+}
+
+public final class org/polyfrost/design/tokens/Easings {
+	public static final field BRAND Lorg/polyfrost/design/tokens/CubicBezier;
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Easings;
+	public static final field LINEAR Lorg/polyfrost/design/tokens/CubicBezier;
+	public static final field STANDARD Lorg/polyfrost/design/tokens/CubicBezier;
+}
+
+public final class org/polyfrost/design/tokens/Focus {
+	public static final field GAP F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Focus;
+	public static final field RING F
+	public static final field RING_HIGH_CONTRAST F
+}
+
+public final class org/polyfrost/design/tokens/Fonts {
+	public static final field DISPLAY Ljava/lang/String;
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Fonts;
+	public static final field MONO Ljava/lang/String;
+	public static final field PIXEL Ljava/lang/String;
+	public static final field SANS Ljava/lang/String;
+	public static final field WEIGHT_BOLD I
+	public static final field WEIGHT_MEDIUM I
+	public static final field WEIGHT_REGULAR I
+	public static final field WEIGHT_SEMIBOLD I
+}
+
+public final class org/polyfrost/design/tokens/Layers {
+	public static final field BASE I
+	public static final field DIALOG I
+	public static final field DRAG I
+	public static final field DROPDOWN I
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Layers;
+	public static final field RAISED I
+	public static final field SCRIM I
+	public static final field STICKY I
+	public static final field SYSTEM I
+	public static final field TOAST I
+	public static final field TOOLTIP I
+}
+
+public final class org/polyfrost/design/tokens/Layout {
+	public static final field ICON F
+	public static final field INLINE F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Layout;
+	public static final field PAD F
+	public static final field PAGE_GUTTER F
+	public static final field ROW F
+	public static final field SECTION F
+	public static final field TIGHT F
+}
+
+public final class org/polyfrost/design/tokens/Motion {
+	public static final field ENTER_SCALE F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Motion;
+	public static final field MENU_OFFSET F
+	public static final field TOAST_OFFSET F
+}
+
+public final class org/polyfrost/design/tokens/Opacity {
+	public static final field DISABLED F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Opacity;
+}
+
+public final class org/polyfrost/design/tokens/Palette {
+	public static final field ACCENT_DEFAULT I
+	public static final field BLACK I
+	public static final field BRAND_POLYFROST I
+	public static final field DARK_CHROME I
+	public static final field DARK_CONTROL I
+	public static final field DARK_LINK I
+	public static final field DARK_OVERLAY I
+	public static final field DARK_PAGE I
+	public static final field DARK_SCRIM I
+	public static final field DARK_SHADOW I
+	public static final field DARK_SURFACE I
+	public static final field DARK_TEXT I
+	public static final field DARK_TEXT_SECONDARY I
+	public static final field DARK_WELL I
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Palette;
+	public static final field LIGHT_CHROME I
+	public static final field LIGHT_CONTROL I
+	public static final field LIGHT_LINK I
+	public static final field LIGHT_OVERLAY I
+	public static final field LIGHT_PAGE I
+	public static final field LIGHT_SCRIM I
+	public static final field LIGHT_SHADOW I
+	public static final field LIGHT_SURFACE I
+	public static final field LIGHT_TEXT I
+	public static final field LIGHT_TEXT_SECONDARY I
+	public static final field LIGHT_WELL I
+	public static final field MC_0 I
+	public static final field MC_1 I
+	public static final field MC_2 I
+	public static final field MC_3 I
+	public static final field MC_4 I
+	public static final field MC_5 I
+	public static final field MC_6 I
+	public static final field MC_7 I
+	public static final field MC_8 I
+	public static final field MC_9 I
+	public static final field MC_A I
+	public static final field MC_B I
+	public static final field MC_C I
+	public static final field MC_D I
+	public static final field MC_E I
+	public static final field MC_F I
+	public static final field STATUS_DANGER_DARK I
+	public static final field STATUS_DANGER_FILL I
+	public static final field STATUS_DANGER_INK I
+	public static final field STATUS_DANGER_LIGHT I
+	public static final field STATUS_INFO_DARK I
+	public static final field STATUS_INFO_FILL I
+	public static final field STATUS_INFO_INK I
+	public static final field STATUS_INFO_LIGHT I
+	public static final field STATUS_SUCCESS_DARK I
+	public static final field STATUS_SUCCESS_FILL I
+	public static final field STATUS_SUCCESS_INK I
+	public static final field STATUS_SUCCESS_LIGHT I
+	public static final field STATUS_WARNING_DARK I
+	public static final field STATUS_WARNING_FILL I
+	public static final field STATUS_WARNING_INK I
+	public static final field STATUS_WARNING_LIGHT I
+	public static final field WHITE I
+}
+
+public final class org/polyfrost/design/tokens/PolyGlass {
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/PolyGlass;
+}
+
+public final class org/polyfrost/design/tokens/PolyGlass$Dark {
+	public static final field BLOOM F
+	public static final field BORDER I
+	public static final field BORDER_CONTROL I
+	public static final field CARD I
+	public static final field CHIP I
+	public static final field COMPONENT I
+	public static final field FLOOR_POPUP F
+	public static final field FLOOR_SIDEBAR F
+	public static final field FLOOR_WINDOW F
+	public static final field HOVER F
+	public static final field HOVER_GLOW F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/PolyGlass$Dark;
+	public static final field LINK I
+	public static final field PAGE I
+	public static final field POPUP I
+	public static final field PRESSED F
+	public static final field SCRIM I
+	public static final field SIDEBAR I
+	public static final field TEXT I
+	public static final field TEXT_SECONDARY I
+	public static final field TINT F
+}
+
+public final class org/polyfrost/design/tokens/PolyGlass$Effect {
+	public static final field BIOME_SAMPLE I
+	public static final field BLOOM_DURATION I
+	public static final field HOVER_GLOW_RADIUS F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/PolyGlass$Effect;
+	public static final field LIGHT_CAP F
+	public static final field LIGHT_GAIN F
+	public static final field LIGHT_HEIGHT F
+	public static final field LIGHT_REACH F
+	public static final field LIGHT_TINT_MIX F
+	public static final field PRESS_SCALE F
+	public static final field PULL F
+	public static final field PULL_SMALL F
+	public static final field REFRACTION F
+	public static final field REFRACTION_BAND F
+	public static final field RIM_BACK F
+	public static final field RIM_BASE F
+	public static final field RIM_FACING F
+	public static final field RIM_LIGHT_X F
+	public static final field RIM_LIGHT_Y F
+	public static final field RIM_TINT_MIX F
+	public static final field RIM_WIDTH F
+}
+
+public final class org/polyfrost/design/tokens/PolyGlass$Light {
+	public static final field BLOOM F
+	public static final field BORDER I
+	public static final field BORDER_CONTROL I
+	public static final field CARD I
+	public static final field CHIP I
+	public static final field COMPONENT I
+	public static final field FLOOR_POPUP F
+	public static final field FLOOR_SIDEBAR F
+	public static final field FLOOR_WINDOW F
+	public static final field HOVER F
+	public static final field HOVER_GLOW F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/PolyGlass$Light;
+	public static final field LINK I
+	public static final field PAGE I
+	public static final field POPUP I
+	public static final field PRESSED F
+	public static final field SCRIM I
+	public static final field SIDEBAR I
+	public static final field TEXT I
+	public static final field TEXT_SECONDARY I
+	public static final field TINT F
+}
+
+public final class org/polyfrost/design/tokens/Radius {
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Radius;
+	public static final field LG F
+	public static final field MD F
+	public static final field PILL F
+	public static final field SM F
+	public static final field XL F
+	public static final field XS F
+}
+
+public final class org/polyfrost/design/tokens/Scheme : java/lang/Enum {
+	public static final field Dark Lorg/polyfrost/design/tokens/Scheme;
+	public static final field Light Lorg/polyfrost/design/tokens/Scheme;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/design/tokens/Scheme;
+	public static fun values ()[Lorg/polyfrost/design/tokens/Scheme;
+}
+
+public final class org/polyfrost/design/tokens/ShadowLayer {
+	public fun <init> (FFFFI)V
+	public final fun getBlur ()F
+	public final fun getColor ()I
+	public final fun getOffsetX ()F
+	public final fun getOffsetY ()F
+	public final fun getSpread ()F
+}
+
+public final class org/polyfrost/design/tokens/Sizes {
+	public static final field HIT_TARGET F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Sizes;
+}
+
+public final class org/polyfrost/design/tokens/Space {
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Space;
+	public static final field S0 F
+	public static final field S10 F
+	public static final field S12 F
+	public static final field S16 F
+	public static final field S2 F
+	public static final field S20 F
+	public static final field S24 F
+	public static final field S32 F
+	public static final field S4 F
+	public static final field S40 F
+	public static final field S48 F
+	public static final field S6 F
+	public static final field S64 F
+	public static final field S8 F
+}
+
+public final class org/polyfrost/design/tokens/Spring {
+	public static final field DAMPING_RATIO F
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Spring;
+	public static final field STIFFNESS F
+}
+
+public final class org/polyfrost/design/tokens/Style : java/lang/Enum {
+	public static final field Flat Lorg/polyfrost/design/tokens/Style;
+	public static final field Glass Lorg/polyfrost/design/tokens/Style;
+	public static final field Pixel Lorg/polyfrost/design/tokens/Style;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/design/tokens/Style;
+	public static fun values ()[Lorg/polyfrost/design/tokens/Style;
+}
+
+public final class org/polyfrost/design/tokens/Theme {
+	public final fun getAccentOnSolid ()I
+	public final fun getAccentRing ()I
+	public final fun getAccentSolid ()I
+	public final fun getBgChrome ()I
+	public final fun getBgControl ()I
+	public final fun getBgOverlay ()I
+	public final fun getBgPage ()I
+	public final fun getBgSurface ()I
+	public final fun getBgWell ()I
+	public final fun getBorderControl ()I
+	public final fun getBorderSelected ()I
+	public final fun getBorderSubtle ()I
+	public final fun getContrast ()Lorg/polyfrost/design/tokens/Contrast;
+	public final fun getFontFamily ()Ljava/lang/String;
+	public final fun getRadiusScale ()F
+	public final fun getRingWidth ()F
+	public final fun getScheme ()Lorg/polyfrost/design/tokens/Scheme;
+	public final fun getScrim ()I
+	public final fun getShadowColor ()I
+	public final fun getShadowDialog ()Ljava/util/List;
+	public final fun getShadowDropdown ()Ljava/util/List;
+	public final fun getShadowRaised ()Ljava/util/List;
+	public final fun getShadowsEnabled ()Z
+	public final fun getStateFillHover ()I
+	public final fun getStateFillPressed ()I
+	public final fun getStateHover ()I
+	public final fun getStatePressed ()I
+	public final fun getStatusDangerBorder ()I
+	public final fun getStatusDangerOnSolid ()I
+	public final fun getStatusDangerSolid ()I
+	public final fun getStatusDangerSubtle ()I
+	public final fun getStatusDangerText ()I
+	public final fun getStatusInfoBorder ()I
+	public final fun getStatusInfoOnSolid ()I
+	public final fun getStatusInfoSolid ()I
+	public final fun getStatusInfoSubtle ()I
+	public final fun getStatusInfoText ()I
+	public final fun getStatusSuccessBorder ()I
+	public final fun getStatusSuccessOnSolid ()I
+	public final fun getStatusSuccessSolid ()I
+	public final fun getStatusSuccessSubtle ()I
+	public final fun getStatusSuccessText ()I
+	public final fun getStatusWarningBorder ()I
+	public final fun getStatusWarningOnSolid ()I
+	public final fun getStatusWarningSolid ()I
+	public final fun getStatusWarningSubtle ()I
+	public final fun getStatusWarningText ()I
+	public final fun getStyle ()Lorg/polyfrost/design/tokens/Style;
+	public final fun getTextDisabled ()I
+	public final fun getTextLink ()I
+	public final fun getTextPrimary ()I
+	public final fun getTextSecondary ()I
+	public final fun getTranslucent ()Z
+}
+
+public final class org/polyfrost/design/tokens/Themes {
+	public static final field ALL Ljava/util/List;
+	public static final field DARK Lorg/polyfrost/design/tokens/Theme;
+	public static final field DARK_GLASS Lorg/polyfrost/design/tokens/Theme;
+	public static final field DARK_GLASS_HC Lorg/polyfrost/design/tokens/Theme;
+	public static final field DARK_HC Lorg/polyfrost/design/tokens/Theme;
+	public static final field DARK_PIXEL Lorg/polyfrost/design/tokens/Theme;
+	public static final field DARK_PIXEL_HC Lorg/polyfrost/design/tokens/Theme;
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/Themes;
+	public static final field LIGHT Lorg/polyfrost/design/tokens/Theme;
+	public static final field LIGHT_GLASS Lorg/polyfrost/design/tokens/Theme;
+	public static final field LIGHT_GLASS_HC Lorg/polyfrost/design/tokens/Theme;
+	public static final field LIGHT_HC Lorg/polyfrost/design/tokens/Theme;
+	public static final field LIGHT_PIXEL Lorg/polyfrost/design/tokens/Theme;
+	public static final field LIGHT_PIXEL_HC Lorg/polyfrost/design/tokens/Theme;
+	public static final fun of (Lorg/polyfrost/design/tokens/Scheme;Lorg/polyfrost/design/tokens/Style;Lorg/polyfrost/design/tokens/Contrast;)Lorg/polyfrost/design/tokens/Theme;
+}
+
+public final class org/polyfrost/design/tokens/TypeRole {
+	public fun <init> (FFI)V
+	public final fun getFontSize ()F
+	public final fun getFontWeight ()I
+	public final fun getLineHeight ()F
+}
+
+public final class org/polyfrost/design/tokens/TypeScale {
+	public static final field BODY Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field BODY_LG Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field CAPTION Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field CONTROL Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field DISPLAY Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field DISPLAY_LG Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field DISPLAY_SM Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field HEADING Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field HERO Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field INSTANCE Lorg/polyfrost/design/tokens/TypeScale;
+	public static final field SMALL Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field TITLE Lorg/polyfrost/design/tokens/TypeRole;
+	public static final field TITLE_SM Lorg/polyfrost/design/tokens/TypeRole;
+}
+

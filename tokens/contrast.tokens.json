@@ -1,0 +1,22 @@
+{
+    "$description": "High contrast. The generator lifts colors in OKLCH, keeping their hue, until they meet these targets.",
+    "high-contrast": {
+        "text": {
+            "$type": "number",
+            "$value": 7
+        },
+        "non-text": {
+            "$type": "number",
+            "$value": 3
+        },
+        "overlay-multiplier": {
+            "$type": "number",
+            "$value": 2
+        },
+        "border-hairline": {
+            "$type": "number",
+            "$value": 3,
+            "$description": "Hairlines rise to this contrast on cards and controls."
+        }
+    }
+}

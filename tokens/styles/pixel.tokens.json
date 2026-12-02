@@ -1,0 +1,23 @@
+{
+    "$description": "The Minecraft themes: Polyfrosted colors, square corners, no shadows, no glass.",
+    "pixel": {
+        "radius-scale": {
+            "$type": "number",
+            "$value": 0
+        },
+        "font": {
+            "$type": "fontFamily",
+            "$value": "{font.family.pixel}"
+        },
+        "ring": {
+            "dark": {
+                "$type": "color",
+                "$value": "{color.white}"
+            },
+            "light": {
+                "$type": "color",
+                "$value": "{color.black}"
+            }
+        }
+    }
+}

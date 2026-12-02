@@ -1,0 +1,364 @@
+{
+    "space": {
+        "0": {
+            "$type": "dimension",
+            "$value": "0px"
+        },
+        "2": {
+            "$type": "dimension",
+            "$value": "2px"
+        },
+        "4": {
+            "$type": "dimension",
+            "$value": "4px"
+        },
+        "6": {
+            "$type": "dimension",
+            "$value": "6px"
+        },
+        "8": {
+            "$type": "dimension",
+            "$value": "8px"
+        },
+        "10": {
+            "$type": "dimension",
+            "$value": "10px"
+        },
+        "12": {
+            "$type": "dimension",
+            "$value": "12px"
+        },
+        "16": {
+            "$type": "dimension",
+            "$value": "16px"
+        },
+        "20": {
+            "$type": "dimension",
+            "$value": "20px"
+        },
+        "24": {
+            "$type": "dimension",
+            "$value": "24px"
+        },
+        "32": {
+            "$type": "dimension",
+            "$value": "32px"
+        },
+        "40": {
+            "$type": "dimension",
+            "$value": "40px"
+        },
+        "48": {
+            "$type": "dimension",
+            "$value": "48px"
+        },
+        "64": {
+            "$type": "dimension",
+            "$value": "64px"
+        }
+    },
+    "layout": {
+        "tight": {
+            "$type": "dimension",
+            "$value": "{space.2}",
+            "$description": "A label to its description."
+        },
+        "icon": {
+            "$type": "dimension",
+            "$value": "{space.6}",
+            "$description": "An icon to its label."
+        },
+        "inline": {
+            "$type": "dimension",
+            "$value": "{space.8}",
+            "$description": "Items in a row."
+        },
+        "row": {
+            "$type": "dimension",
+            "$value": "{space.12}",
+            "$description": "Rows in a list or form."
+        },
+        "pad": {
+            "$type": "dimension",
+            "$value": "{space.16}",
+            "$description": "Card padding."
+        },
+        "section": {
+            "$type": "dimension",
+            "$value": "{space.24}",
+            "$description": "Between sections."
+        },
+        "page-gutter": {
+            "$type": "dimension",
+            "$value": "{space.24}"
+        }
+    },
+    "radius": {
+        "xs": {
+            "$type": "dimension",
+            "$value": "4px",
+            "$description": "Key hints and tags."
+        },
+        "sm": {
+            "$type": "dimension",
+            "$value": "6px",
+            "$description": "Checkboxes, mod icons, thumbnails and avatars."
+        },
+        "md": {
+            "$type": "dimension",
+            "$value": "8px",
+            "$description": "Buttons, fields, nav items, tabs and chips."
+        },
+        "lg": {
+            "$type": "dimension",
+            "$value": "12px",
+            "$description": "Cards, banners, menus, popovers and toasts."
+        },
+        "xl": {
+            "$type": "dimension",
+            "$value": "16px",
+            "$description": "Windows, dialogs and sheets."
+        },
+        "pill": {
+            "$type": "dimension",
+            "$value": "9999px",
+            "$description": "Count badges."
+        }
+    },
+    "size": {
+        "control": {
+            "sm": {
+                "height": {
+                    "$type": "dimension",
+                    "$value": "28px"
+                },
+                "padding-x": {
+                    "$type": "dimension",
+                    "$value": "10px"
+                },
+                "icon": {
+                    "$type": "dimension",
+                    "$value": "14px"
+                }
+            },
+            "md": {
+                "height": {
+                    "$type": "dimension",
+                    "$value": "32px"
+                },
+                "padding-x": {
+                    "$type": "dimension",
+                    "$value": "16px"
+                },
+                "icon": {
+                    "$type": "dimension",
+                    "$value": "16px"
+                }
+            },
+            "lg": {
+                "height": {
+                    "$type": "dimension",
+                    "$value": "38px"
+                },
+                "padding-x": {
+                    "$type": "dimension",
+                    "$value": "16px"
+                },
+                "icon": {
+                    "$type": "dimension",
+                    "$value": "16px"
+                }
+            },
+            "xl": {
+                "height": {
+                    "$type": "dimension",
+                    "$value": "45px"
+                },
+                "padding-x": {
+                    "$type": "dimension",
+                    "$value": "18px"
+                },
+                "icon": {
+                    "$type": "dimension",
+                    "$value": "20px"
+                }
+            }
+        },
+        "hit-target": {
+            "$type": "dimension",
+            "$value": "32px",
+            "$description": "The smallest pointer target. Smaller controls get invisible padding up to it."
+        }
+    },
+    "border-width": {
+        "hairline": {
+            "$type": "dimension",
+            "$value": "1px"
+        },
+        "control": {
+            "$type": "dimension",
+            "$value": "1px"
+        },
+        "selected": {
+            "$type": "dimension",
+            "$value": "2px"
+        }
+    },
+    "focus": {
+        "ring": {
+            "$type": "dimension",
+            "$value": "2px"
+        },
+        "gap": {
+            "$type": "dimension",
+            "$value": "2px",
+            "$description": "Filled with the page color, between the element and the ring."
+        },
+        "ring-high-contrast": {
+            "$type": "dimension",
+            "$value": "3px"
+        }
+    },
+    "opacity": {
+        "disabled": {
+            "$type": "number",
+            "$value": 0.5
+        }
+    },
+    "duration": {
+        "instant": {
+            "$type": "duration",
+            "$value": "0ms"
+        },
+        "fast": {
+            "$type": "duration",
+            "$value": "120ms",
+            "$description": "Hover, press and focus."
+        },
+        "standard": {
+            "$type": "duration",
+            "$value": "150ms",
+            "$description": "Switches, checkboxes and tabs. Also the reduced-motion fade."
+        },
+        "moderate": {
+            "$type": "duration",
+            "$value": "240ms",
+            "$description": "Menus, popovers and toasts."
+        },
+        "slow": {
+            "$type": "duration",
+            "$value": "300ms",
+            "$description": "Dialogs and sheets."
+        },
+        "page": {
+            "$type": "duration",
+            "$value": "450ms",
+            "$description": "Page changes."
+        },
+        "exit-ratio": {
+            "$type": "number",
+            "$value": 0.75,
+            "$description": "An exit lasts this share of its entrance."
+        }
+    },
+    "easing": {
+        "standard": {
+            "$type": "cubicBezier",
+            "$value": [
+                0.33,
+                1,
+                0.68,
+                1
+            ],
+            "$description": "Decelerate. The default for everything that moves."
+        },
+        "brand": {
+            "$type": "cubicBezier",
+            "$value": [
+                0.39,
+                0.21,
+                0.12,
+                0.96
+            ],
+            "$description": "Web hero reveals only."
+        },
+        "linear": {
+            "$type": "cubicBezier",
+            "$value": [
+                0,
+                0,
+                1,
+                1
+            ],
+            "$description": "Loops and progress."
+        }
+    },
+    "spring": {
+        "$description": "Drag, reorder and PolyGlass pull. Compose's StiffnessMediumLow with no bounce.",
+        "stiffness": {
+            "$type": "number",
+            "$value": 400
+        },
+        "damping-ratio": {
+            "$type": "number",
+            "$value": 1
+        }
+    },
+    "motion": {
+        "menu-offset": {
+            "$type": "dimension",
+            "$value": "6px"
+        },
+        "toast-offset": {
+            "$type": "dimension",
+            "$value": "14px"
+        },
+        "enter-scale": {
+            "$type": "number",
+            "$value": 0.96
+        }
+    },
+    "layer": {
+        "$description": "Stacking order. CSS multiplies by 100.",
+        "base": {
+            "$type": "number",
+            "$value": 0
+        },
+        "raised": {
+            "$type": "number",
+            "$value": 1
+        },
+        "sticky": {
+            "$type": "number",
+            "$value": 2
+        },
+        "dropdown": {
+            "$type": "number",
+            "$value": 3
+        },
+        "scrim": {
+            "$type": "number",
+            "$value": 4
+        },
+        "dialog": {
+            "$type": "number",
+            "$value": 5
+        },
+        "toast": {
+            "$type": "number",
+            "$value": 6
+        },
+        "tooltip": {
+            "$type": "number",
+            "$value": 7
+        },
+        "drag": {
+            "$type": "number",
+            "$value": 8
+        },
+        "system": {
+            "$type": "number",
+            "$value": 9
+        }
+    }
+}

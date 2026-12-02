@@ -1,0 +1,171 @@
+{
+    "font": {
+        "family": {
+            "sans": {
+                "$type": "fontFamily",
+                "$value": [
+                    "Poppins",
+                    "sans-serif"
+                ]
+            },
+            "display": {
+                "$type": "fontFamily",
+                "$value": "{font.family.sans}"
+            },
+            "mono": {
+                "$type": "fontFamily",
+                "$value": [
+                    "Roboto Mono",
+                    "monospace"
+                ]
+            },
+            "pixel": {
+                "$type": "fontFamily",
+                "$value": [
+                    "Minecraft",
+                    "monospace"
+                ]
+            }
+        },
+        "weight": {
+            "regular": {
+                "$type": "fontWeight",
+                "$value": 400
+            },
+            "medium": {
+                "$type": "fontWeight",
+                "$value": 500
+            },
+            "semibold": {
+                "$type": "fontWeight",
+                "$value": 600
+            },
+            "bold": {
+                "$type": "fontWeight",
+                "$value": 700
+            }
+        }
+    },
+    "type": {
+        "caption": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "11px",
+                "lineHeight": "17px",
+                "fontWeight": 400,
+                "letterSpacing": "0px"
+            }
+        },
+        "small": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "12px",
+                "lineHeight": "18px",
+                "fontWeight": 400,
+                "letterSpacing": "0px"
+            }
+        },
+        "control": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "14px",
+                "lineHeight": "21px",
+                "fontWeight": 500,
+                "letterSpacing": "0px"
+            }
+        },
+        "body": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "14px",
+                "lineHeight": "21px",
+                "fontWeight": 400,
+                "letterSpacing": "0px"
+            }
+        },
+        "body-lg": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "16px",
+                "lineHeight": "24px",
+                "fontWeight": 400,
+                "letterSpacing": "0px"
+            }
+        },
+        "heading": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "16px",
+                "lineHeight": "21px",
+                "fontWeight": 600,
+                "letterSpacing": "0px"
+            }
+        },
+        "title-sm": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "18px",
+                "lineHeight": "23px",
+                "fontWeight": 600,
+                "letterSpacing": "0px"
+            }
+        },
+        "title": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "24px",
+                "lineHeight": "28px",
+                "fontWeight": 600,
+                "letterSpacing": "0px"
+            }
+        },
+        "display-sm": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "30px",
+                "lineHeight": "35px",
+                "fontWeight": 700,
+                "letterSpacing": "0px"
+            }
+        },
+        "display": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "36px",
+                "lineHeight": "41px",
+                "fontWeight": 700,
+                "letterSpacing": "0px"
+            }
+        },
+        "display-lg": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "48px",
+                "lineHeight": "55px",
+                "fontWeight": 700,
+                "letterSpacing": "0px"
+            }
+        },
+        "hero": {
+            "$type": "typography",
+            "$value": {
+                "fontFamily": "{font.family.sans}",
+                "fontSize": "56px",
+                "lineHeight": "64px",
+                "fontWeight": 700,
+                "letterSpacing": "0px"
+            }
+        }
+    }
+}

@@ -1,0 +1,347 @@
+{
+    "$description": "Light scheme, Polyfrosted style, normal contrast. Every other theme is derived from this one.",
+    "bg": {
+        "well": {
+            "$type": "color",
+            "$value": "{color.light.well}",
+            "$description": "Sunken areas: code, image wells."
+        },
+        "page": {
+            "$type": "color",
+            "$value": "{color.light.page}",
+            "$description": "The page behind everything."
+        },
+        "chrome": {
+            "$type": "color",
+            "$value": "{color.light.chrome}",
+            "$description": "Sidebars and top bars."
+        },
+        "surface": {
+            "$type": "color",
+            "$value": "{color.light.surface}",
+            "$description": "Cards."
+        },
+        "control": {
+            "$type": "color",
+            "$value": "{color.light.control}",
+            "$description": "Buttons, fields and chips."
+        },
+        "overlay": {
+            "$type": "color",
+            "$value": "{color.light.overlay}",
+            "$description": "Menus, popovers, toasts and dialogs."
+        }
+    },
+    "text": {
+        "primary": {
+            "$type": "color",
+            "$value": "{color.light.text}"
+        },
+        "secondary": {
+            "$type": "color",
+            "$value": "{color.light.text-secondary}"
+        },
+        "link": {
+            "$type": "color",
+            "$value": "{color.light.link}",
+            "$description": "Always underlined."
+        },
+        "disabled": {
+            "$type": "color",
+            "$value": "{color.light.text}",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.5
+                }
+            }
+        }
+    },
+    "border": {
+        "subtle": {
+            "$type": "color",
+            "$value": "{color.light.text}",
+            "$description": "Card edges and dividers. Decorative, no contrast rule.",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.1
+                }
+            }
+        },
+        "control": {
+            "$type": "color",
+            "$value": "{color.light.text}",
+            "$description": "Edges of operable things. At least 3:1 on every step.",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.55
+                }
+            }
+        },
+        "selected": {
+            "$type": "color",
+            "$value": "{color.accent.default}",
+            "$description": "2 dp, so it doesn't read as a focus ring."
+        }
+    },
+    "accent": {
+        "solid": {
+            "$type": "color",
+            "$value": "{color.accent.default}"
+        },
+        "on-solid": {
+            "$type": "color",
+            "$value": "{color.white}"
+        },
+        "ring": {
+            "$type": "color",
+            "$value": "{color.accent.default}",
+            "$description": "The focus ring and selected borders."
+        }
+    },
+    "status": {
+        "danger": {
+            "solid": {
+                "$type": "color",
+                "$value": "{color.status.danger.fill}"
+            },
+            "on-solid": {
+                "$type": "color",
+                "$value": "{color.status.danger.ink}"
+            },
+            "text": {
+                "$type": "color",
+                "$value": "{color.status.danger.light}"
+            },
+            "subtle": {
+                "$type": "color",
+                "$value": "{color.status.danger.fill}",
+                "$description": "Banner fill. Draw it over the surface.",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.14
+                    }
+                }
+            },
+            "border": {
+                "$type": "color",
+                "$value": "{color.status.danger.light}",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.45
+                    }
+                }
+            }
+        },
+        "success": {
+            "solid": {
+                "$type": "color",
+                "$value": "{color.status.success.fill}"
+            },
+            "on-solid": {
+                "$type": "color",
+                "$value": "{color.status.success.ink}"
+            },
+            "text": {
+                "$type": "color",
+                "$value": "{color.status.success.light}"
+            },
+            "subtle": {
+                "$type": "color",
+                "$value": "{color.status.success.fill}",
+                "$description": "Banner fill. Draw it over the surface.",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.14
+                    }
+                }
+            },
+            "border": {
+                "$type": "color",
+                "$value": "{color.status.success.light}",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.45
+                    }
+                }
+            }
+        },
+        "warning": {
+            "solid": {
+                "$type": "color",
+                "$value": "{color.status.warning.fill}"
+            },
+            "on-solid": {
+                "$type": "color",
+                "$value": "{color.status.warning.ink}"
+            },
+            "text": {
+                "$type": "color",
+                "$value": "{color.status.warning.light}"
+            },
+            "subtle": {
+                "$type": "color",
+                "$value": "{color.status.warning.fill}",
+                "$description": "Banner fill. Draw it over the surface.",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.14
+                    }
+                }
+            },
+            "border": {
+                "$type": "color",
+                "$value": "{color.status.warning.light}",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.45
+                    }
+                }
+            }
+        },
+        "info": {
+            "solid": {
+                "$type": "color",
+                "$value": "{color.status.info.fill}"
+            },
+            "on-solid": {
+                "$type": "color",
+                "$value": "{color.status.info.ink}"
+            },
+            "text": {
+                "$type": "color",
+                "$value": "{color.status.info.light}"
+            },
+            "subtle": {
+                "$type": "color",
+                "$value": "{color.status.info.fill}",
+                "$description": "Banner fill. Draw it over the surface.",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.14
+                    }
+                }
+            },
+            "border": {
+                "$type": "color",
+                "$value": "{color.status.info.light}",
+                "$extensions": {
+                    "org.polyfrost.design": {
+                        "alpha": 0.45
+                    }
+                }
+            }
+        }
+    },
+    "state": {
+        "hover": {
+            "$type": "color",
+            "$value": "{color.light.text}",
+            "$description": "Overlay on neutral surfaces.",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.06
+                }
+            }
+        },
+        "pressed": {
+            "$type": "color",
+            "$value": "{color.light.text}",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.12
+                }
+            }
+        },
+        "fill-hover": {
+            "$type": "color",
+            "$value": "{color.black}",
+            "$description": "Overlay on accent and status fills. Darkens, so labels keep their contrast.",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.06
+                }
+            }
+        },
+        "fill-pressed": {
+            "$type": "color",
+            "$value": "{color.black}",
+            "$extensions": {
+                "org.polyfrost.design": {
+                    "alpha": 0.12
+                }
+            }
+        }
+    },
+    "scrim": {
+        "$type": "color",
+        "$value": "{color.light.scrim}",
+        "$extensions": {
+            "org.polyfrost.design": {
+                "alpha": 0.42
+            }
+        }
+    },
+    "shadow": {
+        "color": {
+            "$type": "color",
+            "$value": "{color.light.shadow}"
+        },
+        "raised": {
+            "$type": "shadow",
+            "$value": [
+                {
+                    "color": "#1B22361F",
+                    "offsetX": "0px",
+                    "offsetY": "1px",
+                    "blur": "2px",
+                    "spread": "0px"
+                },
+                {
+                    "color": "#1B22361A",
+                    "offsetX": "0px",
+                    "offsetY": "3px",
+                    "blur": "8px",
+                    "spread": "0px"
+                }
+            ]
+        },
+        "dropdown": {
+            "$type": "shadow",
+            "$value": [
+                {
+                    "color": "#1B22361F",
+                    "offsetX": "0px",
+                    "offsetY": "4px",
+                    "blur": "8px",
+                    "spread": "0px"
+                },
+                {
+                    "color": "#1B223629",
+                    "offsetX": "0px",
+                    "offsetY": "12px",
+                    "blur": "28px",
+                    "spread": "0px"
+                }
+            ]
+        },
+        "dialog": {
+            "$type": "shadow",
+            "$value": [
+                {
+                    "color": "#1B223624",
+                    "offsetX": "0px",
+                    "offsetY": "8px",
+                    "blur": "16px",
+                    "spread": "0px"
+                },
+                {
+                    "color": "#1B223638",
+                    "offsetX": "0px",
+                    "offsetY": "24px",
+                    "blur": "56px",
+                    "spread": "0px"
+                }
+            ]
+        }
+    }
+}

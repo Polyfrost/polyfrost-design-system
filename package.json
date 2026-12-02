@@ -1,0 +1,24 @@
+{
+    "name": "@polyfrost/design-system",
+    "version": "0.1.0",
+    "description": "Polyfrost's design tokens for the web, Compose, Freya and JSON.",
+    "author": "Polyfrost",
+    "license": "SEE LICENSE IN LICENSE",
+    "private": true,
+    "type": "module",
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        "./tokens.css": "./dist/css/tokens.css",
+        "./tokens.json": "./dist/json/tokens.json",
+        "./dtcg/*": "./dist/dtcg/*"
+    },
+    "scripts": {
+        "build": "node scripts/build.ts",
+        "check": "node scripts/build.ts --check"
+    },
+    "engines": {
+        "node": ">=22.18"
+    }
+}
