@@ -1,0 +1,580 @@
+{
+    "version": 1,
+    "focus": {
+        "ringWidth": "{focus.ring}",
+        "ringGap": "{focus.gap}",
+        "ringWidthHighContrast": "{focus.ring-high-contrast}",
+        "showRingOn": [
+            "keyboard",
+            "controller"
+        ],
+        "pointerShowsRing": false,
+        "textFieldsShowRingOnPointer": true,
+        "modalTrapsFocus": true,
+        "modalRestoresFocus": true,
+        "modalInitialFocus": "first-focusable",
+        "scrollFocusedIntoView": true
+    },
+    "pointer": {
+        "minHitTarget": "{size.hit-target}"
+    },
+    "motion": {
+        "reducedSources": [
+            "app",
+            "os"
+        ],
+        "reducedBehavior": "snap",
+        "reducedEnterExit": "fade",
+        "reducedEnterExitDuration": "{duration.standard}"
+    },
+    "contrast": {
+        "highSources": [
+            "app",
+            "os"
+        ],
+        "textMin": 4.5,
+        "textMinHighContrast": 7,
+        "nonTextMin": 3
+    },
+    "transparency": {
+        "reducedSources": [
+            "app",
+            "os"
+        ]
+    },
+    "tooltip": {
+        "showDelay": "300ms",
+        "showOnFocus": true,
+        "describesAnchor": true,
+        "focusable": false
+    },
+    "announce": {
+        "repeatSuppress": "1500ms",
+        "politeness": "polite",
+        "events": [
+            "toast",
+            "status-change",
+            "validation-error",
+            "dialog-open",
+            "selection-count"
+        ]
+    },
+    "roles": {
+        "button": {
+            "accesskit": "Button",
+            "compose": "Button",
+            "aria": "button",
+            "spoken": "button"
+        },
+        "link": {
+            "accesskit": "Link",
+            "compose": null,
+            "aria": "link",
+            "spoken": "link"
+        },
+        "checkbox": {
+            "accesskit": "CheckBox",
+            "compose": "Checkbox",
+            "aria": "checkbox",
+            "spoken": "checkbox"
+        },
+        "switch": {
+            "accesskit": "Switch",
+            "compose": "Switch",
+            "aria": "switch",
+            "spoken": "switch"
+        },
+        "radio": {
+            "accesskit": "RadioButton",
+            "compose": "RadioButton",
+            "aria": "radio",
+            "spoken": "radio button"
+        },
+        "tab": {
+            "accesskit": "Tab",
+            "compose": "Tab",
+            "aria": "tab",
+            "spoken": "tab"
+        },
+        "option": {
+            "accesskit": "ListBoxOption",
+            "compose": null,
+            "aria": "option",
+            "spoken": "option"
+        },
+        "combobox": {
+            "accesskit": "ComboBox",
+            "compose": "DropdownList",
+            "aria": "combobox",
+            "spoken": "combo box"
+        },
+        "menu-item": {
+            "accesskit": "MenuItem",
+            "compose": "Button",
+            "aria": "menuitem",
+            "spoken": "menu item"
+        },
+        "text-field": {
+            "accesskit": "TextInput",
+            "compose": null,
+            "aria": "textbox",
+            "spoken": "edit box"
+        },
+        "slider": {
+            "accesskit": "Slider",
+            "compose": null,
+            "aria": "slider",
+            "spoken": "slider"
+        },
+        "progress": {
+            "accesskit": "ProgressIndicator",
+            "compose": null,
+            "aria": "progressbar",
+            "spoken": "progress bar"
+        },
+        "dialog": {
+            "accesskit": "Dialog",
+            "compose": null,
+            "aria": "dialog",
+            "spoken": "dialog"
+        },
+        "heading": {
+            "accesskit": "Heading",
+            "compose": null,
+            "aria": "heading",
+            "spoken": "heading"
+        },
+        "image": {
+            "accesskit": "Image",
+            "compose": "Image",
+            "aria": "img",
+            "spoken": "image"
+        }
+    },
+    "components": {
+        "button": {
+            "role": "button",
+            "name": "required",
+            "states": [
+                "disabled"
+            ],
+            "keys": {
+                "Enter": "activate",
+                "Space": "activate"
+            },
+            "controller": {
+                "South": "activate"
+            }
+        },
+        "icon-button": {
+            "role": "button",
+            "name": "required",
+            "nameFrom": "tooltip",
+            "states": [
+                "disabled"
+            ],
+            "keys": {
+                "Enter": "activate",
+                "Space": "activate"
+            },
+            "controller": {
+                "South": "activate"
+            }
+        },
+        "link": {
+            "role": "link",
+            "name": "required",
+            "keys": {
+                "Enter": "activate"
+            },
+            "controller": {
+                "South": "activate"
+            }
+        },
+        "toggle": {
+            "role": "switch",
+            "name": "required",
+            "states": [
+                "checked",
+                "disabled"
+            ],
+            "keys": {
+                "Enter": "toggle",
+                "Space": "toggle"
+            },
+            "controller": {
+                "South": "toggle",
+                "North": "toggle"
+            }
+        },
+        "checkbox": {
+            "role": "checkbox",
+            "name": "required",
+            "states": [
+                "checked",
+                "mixed",
+                "disabled"
+            ],
+            "keys": {
+                "Space": "toggle",
+                "Enter": "toggle"
+            },
+            "controller": {
+                "South": "toggle",
+                "North": "toggle"
+            }
+        },
+        "radio-group": {
+            "role": "radio",
+            "name": "required",
+            "states": [
+                "checked",
+                "disabled"
+            ],
+            "group": true,
+            "keys": {
+                "ArrowUp": "previous",
+                "ArrowDown": "next",
+                "ArrowLeft": "previous",
+                "ArrowRight": "next",
+                "Space": "select"
+            },
+            "controller": {
+                "South": "select",
+                "DpadUp": "previous",
+                "DpadDown": "next",
+                "DpadLeft": "previous",
+                "DpadRight": "next"
+            }
+        },
+        "tabs": {
+            "role": "tab",
+            "name": "required",
+            "states": [
+                "selected",
+                "disabled"
+            ],
+            "group": true,
+            "keys": {
+                "ArrowLeft": "previous",
+                "ArrowRight": "next",
+                "Home": "first",
+                "End": "last",
+                "Enter": "select",
+                "Space": "select"
+            },
+            "controller": {
+                "LeftBumper": "previous",
+                "RightBumper": "next",
+                "DpadLeft": "previous",
+                "DpadRight": "next",
+                "South": "select"
+            }
+        },
+        "slider": {
+            "role": "slider",
+            "name": "required",
+            "states": [
+                "value",
+                "disabled"
+            ],
+            "keys": {
+                "ArrowLeft": "decrement",
+                "ArrowDown": "decrement",
+                "ArrowRight": "increment",
+                "ArrowUp": "increment",
+                "PageDown": "decrement-large",
+                "PageUp": "increment-large",
+                "Home": "min",
+                "End": "max"
+            },
+            "controller": {
+                "DpadLeft": "decrement",
+                "DpadDown": "decrement",
+                "DpadRight": "increment",
+                "DpadUp": "increment",
+                "LeftTrigger": "decrement-large",
+                "RightTrigger": "increment-large"
+            }
+        },
+        "select": {
+            "role": "combobox",
+            "name": "required",
+            "states": [
+                "expanded",
+                "selected",
+                "disabled"
+            ],
+            "keys": {
+                "Enter": "open",
+                "Space": "open",
+                "ArrowDown": "open",
+                "Escape": "close"
+            },
+            "controller": {
+                "South": "open",
+                "East": "close"
+            },
+            "openMovesFocusToSelected": true
+        },
+        "menu": {
+            "role": "menu-item",
+            "name": "required",
+            "states": [
+                "disabled",
+                "checked"
+            ],
+            "group": true,
+            "keys": {
+                "ArrowUp": "previous",
+                "ArrowDown": "next",
+                "Home": "first",
+                "End": "last",
+                "Enter": "activate",
+                "Space": "activate",
+                "Escape": "close",
+                "ArrowRight": "open-submenu",
+                "ArrowLeft": "close-submenu"
+            },
+            "controller": {
+                "South": "activate",
+                "East": "close",
+                "DpadRight": "open-submenu",
+                "DpadLeft": "close-submenu"
+            },
+            "typeAhead": true,
+            "openMovesFocusToFirst": true,
+            "closeRestoresFocus": true
+        },
+        "context-menu": {
+            "role": "menu-item",
+            "name": "required",
+            "states": [
+                "disabled",
+                "checked"
+            ],
+            "opensWith": {
+                "keys": [
+                    "ContextMenu",
+                    "Shift+F10"
+                ],
+                "controller": "West",
+                "pointer": "secondary"
+            }
+        },
+        "dialog": {
+            "role": "dialog",
+            "name": "required",
+            "modal": true,
+            "keys": {
+                "Escape": "close"
+            },
+            "controller": {
+                "East": "close"
+            },
+            "announceOnOpen": true
+        },
+        "text-field": {
+            "role": "text-field",
+            "name": "required",
+            "nameFrom": "label-or-placeholder",
+            "states": [
+                "disabled",
+                "invalid",
+                "read-only"
+            ],
+            "keys": {
+                "Escape": "blur"
+            },
+            "controller": {
+                "South": "edit",
+                "East": "blur"
+            },
+            "controllerOpensOnScreenKeyboard": true
+        },
+        "tooltip": {
+            "role": null,
+            "describesAnchor": true
+        },
+        "toast": {
+            "role": null,
+            "announce": true,
+            "dismissKeys": [
+                "Escape"
+            ],
+            "pausesOnHoverOrFocus": true,
+            "autoDismiss": true
+        },
+        "progress": {
+            "role": "progress",
+            "name": "required",
+            "states": [
+                "value"
+            ]
+        },
+        "image": {
+            "role": "image",
+            "name": "required-unless-decorative"
+        }
+    },
+    "controller": {
+        "confirm": "South",
+        "cancel": "East",
+        "swapConfirmCancel": {
+            "userSetting": true,
+            "defaultOnFor": [
+                "nintendo"
+            ]
+        },
+        "buttons": {
+            "South": "activate",
+            "East": "back",
+            "West": "options",
+            "North": "toggle",
+            "LeftBumper": "previous-section",
+            "RightBumper": "next-section",
+            "LeftTrigger": "decrement-large",
+            "RightTrigger": "increment-large",
+            "Start": "menu",
+            "Back": "shortcuts"
+        },
+        "axes": {
+            "Dpad": "move-focus",
+            "LeftStick": "move-focus",
+            "RightStick": "scroll"
+        },
+        "navigation": "spatial",
+        "stickDeadzone": 0.12,
+        "triggerThreshold": 0.5,
+        "repeatDelay": "500ms",
+        "repeatInterval": "150ms",
+        "showsFocusRing": true,
+        "showsButtonPrompts": true,
+        "pointerHidesControllerMode": true,
+        "glyphSetting": [
+            "auto",
+            "xbox",
+            "playstation",
+            "nintendo",
+            "steam-deck"
+        ],
+        "families": {
+            "xbox": {
+                "vendors": [
+                    "045e"
+                ],
+                "glyphs": {
+                    "South": "A",
+                    "East": "B",
+                    "West": "X",
+                    "North": "Y",
+                    "LeftBumper": "LB",
+                    "RightBumper": "RB",
+                    "LeftTrigger": "LT",
+                    "RightTrigger": "RT",
+                    "Start": "Menu",
+                    "Back": "View",
+                    "LeftStick": "LS",
+                    "RightStick": "RS"
+                }
+            },
+            "playstation": {
+                "vendors": [
+                    "054c"
+                ],
+                "products": {
+                    "dualshock4": [
+                        "05c4",
+                        "09cc"
+                    ],
+                    "dualsense": [
+                        "0ce6"
+                    ],
+                    "dualsense-edge": [
+                        "0df2"
+                    ]
+                },
+                "glyphs": {
+                    "South": "Cross",
+                    "East": "Circle",
+                    "West": "Square",
+                    "North": "Triangle",
+                    "LeftBumper": "L1",
+                    "RightBumper": "R1",
+                    "LeftTrigger": "L2",
+                    "RightTrigger": "R2",
+                    "Start": "Options",
+                    "Back": "Create",
+                    "LeftStick": "L3",
+                    "RightStick": "R3"
+                },
+                "glyphOverrides": {
+                    "dualshock4": {
+                        "Back": "Share"
+                    }
+                }
+            },
+            "nintendo": {
+                "vendors": [
+                    "057e"
+                ],
+                "glyphs": {
+                    "South": "B",
+                    "East": "A",
+                    "West": "Y",
+                    "North": "X",
+                    "LeftBumper": "L",
+                    "RightBumper": "R",
+                    "LeftTrigger": "ZL",
+                    "RightTrigger": "ZR",
+                    "Start": "+",
+                    "Back": "-",
+                    "LeftStick": "LS",
+                    "RightStick": "RS"
+                }
+            },
+            "steam-deck": {
+                "vendors": [
+                    "28de"
+                ],
+                "products": {
+                    "steam-deck": [
+                        "1205"
+                    ]
+                },
+                "glyphs": {
+                    "South": "A",
+                    "East": "B",
+                    "West": "X",
+                    "North": "Y",
+                    "LeftBumper": "L1",
+                    "RightBumper": "R1",
+                    "LeftTrigger": "L2",
+                    "RightTrigger": "R2",
+                    "Start": "Menu",
+                    "Back": "View",
+                    "LeftStick": "L3",
+                    "RightStick": "R3"
+                }
+            }
+        },
+        "fallbackFamily": "xbox",
+        "virtualGamepads": [
+            {
+                "vendor": "28de",
+                "product": "11ff",
+                "family": "from-setting"
+            }
+        ]
+    },
+    "sounds": {
+        "events": {
+            "activate": "click",
+            "toggle": "click",
+            "open": "open",
+            "close": "close",
+            "error": "error"
+        },
+        "respectsAppVolume": true
+    }
+}
