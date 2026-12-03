@@ -1,5 +1,5 @@
 {
-    "$description": "PolyGlass, protected. These are the values OneConfig ships today. Change them only with the owner's sign-off.",
+    "$description": "PolyGlass, protected. These match the values OneConfig ships. Change them only with the owner's sign-off.",
     "glass": {
         "dark": {
             "page": {

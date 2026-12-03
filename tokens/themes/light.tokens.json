@@ -1,5 +1,5 @@
 {
-    "$description": "Light scheme, Polyfrosted style, normal contrast. Every other theme is derived from this one.",
+    "$description": "Light scheme, Polyfrosted style, normal contrast. The other light themes are derived from this one.",
     "bg": {
         "well": {
             "$type": "color",

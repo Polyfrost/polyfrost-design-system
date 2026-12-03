@@ -15,7 +15,7 @@
             "mono": {
                 "$type": "fontFamily",
                 "$value": [
-                    "Roboto Mono",
+                    "JetBrains Mono",
                     "monospace"
                 ]
             },
