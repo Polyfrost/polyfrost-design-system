@@ -1,7 +1,7 @@
 {
     "name": "@polyfrost/design-system",
     "version": "0.1.0",
-    "description": "Polyfrost's design tokens for the web, Compose, Freya and JSON.",
+    "description": "Polyfrost's design tokens and themes for the web, as CSS variables, Tailwind v4, UnoCSS and JSON.",
     "author": "Polyfrost",
     "license": "SEE LICENSE IN LICENSE",
     "private": true,
@@ -11,12 +11,31 @@
     ],
     "exports": {
         "./tokens.css": "./dist/css/tokens.css",
+        "./typography.css": "./dist/css/typography.css",
+        "./tailwind.css": "./dist/tailwind/theme.css",
+        "./uno": {
+            "types": "./dist/uno/preset.d.ts",
+            "default": "./dist/uno/preset.js"
+        },
         "./tokens.json": "./dist/json/tokens.json",
-        "./dtcg/*": "./dist/dtcg/*"
+        "./interaction.json": "./dist/spec/interaction.json",
+        "./theme.schema.json": "./dist/spec/theme.schema.json",
+        "./theme-rules.json": "./dist/spec/theme-rules.json",
+        "./dtcg/*": "./dist/dtcg/*",
+        "./launcher/*": "./dist/launcher/*"
     },
     "scripts": {
         "build": "node scripts/build.ts",
-        "check": "node scripts/build.ts --check"
+        "check": "node scripts/build.ts --check",
+        "test": "node --test \"scripts/test/**/*.test.ts\""
+    },
+    "peerDependencies": {
+        "unocss": ">=66"
+    },
+    "peerDependenciesMeta": {
+        "unocss": {
+            "optional": true
+        }
     },
     "engines": {
         "node": ">=22.18"

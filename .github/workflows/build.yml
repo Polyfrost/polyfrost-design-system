@@ -15,8 +15,25 @@ jobs:
         with:
           node-version: 22
 
+      - name: Test the generator
+        run: npm test
+
       - name: Generate tokens
         run: node scripts/build.ts
+
+      - name: Check the generated Rust is up to date
+        run: git diff --exit-code -- rust/src/generated && test -z "$(git status --porcelain -- rust/src/generated)"
+
+      - name: Install the system libraries for gilrs
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Lint the Rust crate
+        working-directory: rust
+        run: cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Test the Rust crate
+        working-directory: rust
+        run: cargo test && cargo test --features serde && cargo test --features gilrs && cargo test --features freya-0_5 && cargo test --features "freya-0_5 os-prefs" && cargo test --features "freya-0_5 gilrs" && cargo test --features share-codes && cargo test --all-features
 
       - uses: actions/setup-java@v4
         with:
@@ -25,7 +42,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build the Kotlin jar
+      - name: Build the Kotlin jars
         working-directory: jvm
         run: ./gradlew build
 
@@ -35,3 +52,4 @@ jobs:
           path: |
             dist/
             jvm/design-tokens/build/libs/
+            jvm/design-ui/build/libs/
