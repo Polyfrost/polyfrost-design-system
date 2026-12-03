@@ -86,7 +86,7 @@ public var uiScalePercent: Float by mutableStateOf(100f)
 
 public var pixelGridMode: Int by mutableStateOf(0)
 
-private val UITheme.isMinecraft get() = isMinecraftStyle
+private val UITheme.isMinecraft get() = isMinecraftStyle || pixelFont
 
 private fun scrollbarStyle(theme: UITheme) = themedScrollbarStyle(theme.textColorSecondary, theme.scrollBarShape)
 

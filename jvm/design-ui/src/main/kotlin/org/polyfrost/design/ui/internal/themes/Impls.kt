@@ -82,6 +82,13 @@ private val MinecraftIconOverrides = mapOf(
     "x-circle" to "/assets/oneconfig/ico/minecraft/x-circle.svg",
 )
 
+public val MinecraftTypography: UITypography = UITypography(
+    family = FontFamily(
+        Font("assets/oneconfig/fonts/minecraft/Minecraft-Bold.otf", FontWeight.Bold),
+        Font("assets/oneconfig/fonts/minecraft/Minecraft-Regular.otf", FontWeight.Normal)
+    )
+)
+
 public val PolyfrostedDark: UITheme = UITheme(
     "polyfrosted-dark", "Polyfrosted Dark",
 
@@ -215,12 +222,7 @@ public val MinecraftDark: UITheme = UITheme(
     RoundedCornerShape(0.dp),
 
     UIBranding("assets/oneconfig/brand/oneconfig-mc.svg"),
-    UITypography(
-        family = FontFamily(
-            Font("assets/oneconfig/fonts/minecraft/Minecraft-Bold.otf", FontWeight.Bold),
-            Font("assets/oneconfig/fonts/minecraft/Minecraft-Regular.otf", FontWeight.Normal)
-        )
-    ),
+    MinecraftTypography,
     MinecraftIconOverrides
 ).withShapes(RoundedCornerShape(0.dp), RoundedCornerShape(0.dp)).withMinecraftStyle()
 public val MinecraftLight: UITheme = UITheme(
@@ -253,12 +255,7 @@ public val MinecraftLight: UITheme = UITheme(
     RoundedCornerShape(0.dp),
 
     UIBranding("assets/oneconfig/brand/oneconfig-mc-light.svg"),
-    UITypography(
-        family = FontFamily(
-            Font("assets/oneconfig/fonts/minecraft/Minecraft-Bold.otf", FontWeight.Bold),
-            Font("assets/oneconfig/fonts/minecraft/Minecraft-Regular.otf", FontWeight.Normal)
-        )
-    ),
+    MinecraftTypography,
     MinecraftIconOverrides
 ).withShapes(RoundedCornerShape(0.dp), RoundedCornerShape(0.dp)).withMinecraftStyle()
 

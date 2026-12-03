@@ -13,13 +13,15 @@ import org.polyfrost.design.ui.theme.PolyTypography
 import org.polyfrost.design.ui.theme.ThemeStyle
 
 internal object FontTheming {
-    fun textFamily(fonts: LoadedFonts, style: ThemeStyle): FontFamily? =
-        fonts.family(if (style == ThemeStyle.Pixel) FontSlot.Pixel else FontSlot.Sans)
+    fun textFamily(fonts: LoadedFonts, style: ThemeStyle): FontFamily? = textFamily(fonts, style == ThemeStyle.Pixel)
+
+    private fun textFamily(fonts: LoadedFonts, pixel: Boolean): FontFamily? =
+        fonts.family(if (pixel) FontSlot.Pixel else FontSlot.Sans)
 
     fun apply(theme: PolyThemeData, fonts: LoadedFonts): PolyThemeData {
         if (theme !is UITheme || fonts.slots.isEmpty()) return theme
         val base = theme.typography.family
-        val text = textFamily(fonts, theme.style) ?: base
+        val text = textFamily(fonts, theme.pixelFont) ?: base
         val display = fonts.family(FontSlot.Display) ?: text
         val mono = fonts.family(FontSlot.Mono) ?: FontFamily.Monospace
         if (text == base && display == base && mono == FontFamily.Monospace) return theme

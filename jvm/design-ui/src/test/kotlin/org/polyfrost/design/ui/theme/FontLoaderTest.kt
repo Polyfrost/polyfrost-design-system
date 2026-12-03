@@ -17,6 +17,8 @@ import org.polyfrost.design.ui.internal.fonts.FontLibrary
 import org.polyfrost.design.ui.internal.fonts.FontManagerRegistrar
 import org.polyfrost.design.ui.internal.fonts.FontSizing
 import org.polyfrost.design.ui.internal.fonts.SlotSizing
+import org.polyfrost.design.ui.internal.themes.MinecraftTypography
+import org.polyfrost.design.ui.internal.themes.UITheme
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -252,6 +254,38 @@ class FontLoaderTest {
         assertFalse(own.isOverride)
         assertEquals(FontSource.ThemeFolder, own.source)
         assertEquals(listOf("Not Installed"), missing.problems.map { it.family })
+    }
+
+    @Test
+    fun textSlotFollowsTheThemeFont() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        poppinsInto(fontsFolder)
+        val loader = FontLoader(fontsFolder)
+        val sans = loader.load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins")))
+        val pixel = loader.load(mapOf(FontSlot.Pixel to FontSlotSpec("Minecraft")))
+        val flatWithMinecraft = (PolyTheme.POLYFROSTED_DARK as UITheme).copy(typography = MinecraftTypography)
+        val pixelWithPoppins = (PolyTheme.MINECRAFT_DARK as UITheme).copy(typography = (PolyTheme.POLYFROSTED_DARK as UITheme).typography)
+
+        assertTrue(flatWithMinecraft.pixelFont)
+        assertFalse(pixelWithPoppins.pixelFont)
+        assertSame(flatWithMinecraft, sans.applyTo(flatWithMinecraft))
+        assertEquals(pixel.family(FontSlot.Pixel), pixel.applyTo(flatWithMinecraft).fontFamily)
+        assertSame(pixelWithPoppins, pixel.applyTo(pixelWithPoppins))
+        assertEquals(sans.family(FontSlot.Sans), sans.applyTo(pixelWithPoppins).fontFamily)
+    }
+
+    @Test
+    fun pixelFontFollowsTheDrawnText() {
+        poppinsInto(fontsFolder)
+        val loader = FontLoader(fontsFolder)
+        val display = loader.load(mapOf(FontSlot.Display to FontSlotSpec("Poppins")))
+        val pixel = loader.load(mapOf(FontSlot.Pixel to FontSlotSpec("Poppins")))
+        val minecraft = PolyTheme.MINECRAFT_DARK as UITheme
+
+        assertTrue(minecraft.pixelFont)
+        assertFalse((PolyTheme.POLYFROSTED_DARK as UITheme).pixelFont)
+        assertTrue((display.applyTo(minecraft) as UITheme).pixelFont)
+        assertFalse((pixel.applyTo(minecraft) as UITheme).pixelFont)
     }
 
     @Test

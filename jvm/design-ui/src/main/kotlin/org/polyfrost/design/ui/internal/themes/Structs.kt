@@ -188,6 +188,8 @@ public data class UITheme(
 
     val isMinecraftStyle: Boolean get() = previewImage in minecraftStyleThemes
 
+    val pixelFont: Boolean get() = typography.family == MinecraftTypography.family
+
     public fun withMinecraftStyle(): UITheme =
         also { minecraftStyleThemes += previewImage }
 
