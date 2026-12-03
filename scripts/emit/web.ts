@@ -130,3 +130,19 @@ export function dtcgTheme(theme: Theme): string {
     for (const [k, v] of Object.entries(theme.shadows)) put(["shadow", k], { $type: "shadow", $value: theme.shadowsEnabled ? v : [] });
     return JSON.stringify(root, null, 4) + "\n";
 }
+
+export function typographyCss(set: TokenSet): string {
+    return set
+        .under("type")
+        .filter((t) => t.type === "typography")
+        .map((t) => {
+            const v = (suffix: string) => `var(${varName([...t.path, suffix])})`;
+            return block(`.pf-${t.path.join("-")}`, [
+                ["font-family", v("font")],
+                ["font-size", v("size")],
+                ["line-height", v("line-height")],
+                ["font-weight", v("weight")],
+            ]);
+        })
+        .join("\n");
+}
