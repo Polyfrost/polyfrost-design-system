@@ -1,0 +1,238 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/Polyfrost/polyfrost-design-system/main/spec/theme.schema.json",
+    "title": "Polyfrost theme",
+    "type": "object",
+    "required": [
+        "format",
+        "id",
+        "name",
+        "style",
+        "mode"
+    ],
+    "additionalProperties": false,
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "format": {
+            "const": 1
+        },
+        "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "not": {
+                "enum": [
+                    "dark",
+                    "dark-hc",
+                    "dark-glass",
+                    "dark-glass-hc",
+                    "dark-pixel",
+                    "dark-pixel-hc",
+                    "light",
+                    "light-hc",
+                    "light-glass",
+                    "light-glass-hc",
+                    "light-pixel",
+                    "light-pixel-hc"
+                ]
+            }
+        },
+        "name": {
+            "type": "string",
+            "minLength": 1
+        },
+        "author": {
+            "type": "string"
+        },
+        "style": {
+            "enum": [
+                "polyfrost",
+                "polyglass",
+                "pixel"
+            ]
+        },
+        "mode": {
+            "enum": [
+                "dark",
+                "light"
+            ]
+        },
+        "seeds": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "background": {
+                    "$ref": "#/$defs/color"
+                },
+                "surface": {
+                    "$ref": "#/$defs/color"
+                },
+                "text": {
+                    "$ref": "#/$defs/color"
+                },
+                "text-secondary": {
+                    "$ref": "#/$defs/color"
+                },
+                "border": {
+                    "$ref": "#/$defs/color"
+                },
+                "accent": {
+                    "$ref": "#/$defs/color"
+                },
+                "danger": {
+                    "$ref": "#/$defs/color"
+                },
+                "success": {
+                    "$ref": "#/$defs/color"
+                },
+                "warning": {
+                    "$ref": "#/$defs/color"
+                },
+                "info": {
+                    "$ref": "#/$defs/color"
+                }
+            }
+        },
+        "tokens": {
+            "$ref": "#/$defs/tokens"
+        },
+        "high-contrast": {
+            "$ref": "#/$defs/tokens"
+        },
+        "shape": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "radius-scale": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1.5
+                }
+            }
+        },
+        "glass": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+        },
+        "fonts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "sans": {
+                    "$ref": "#/$defs/font"
+                },
+                "display": {
+                    "$ref": "#/$defs/font"
+                },
+                "mono": {
+                    "$ref": "#/$defs/font"
+                },
+                "pixel": {
+                    "$ref": "#/$defs/font"
+                }
+            }
+        },
+        "apps": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object"
+            }
+        }
+    },
+    "$defs": {
+        "color": {
+            "type": "string",
+            "pattern": "^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+        },
+        "tokens": {
+            "type": "object",
+            "propertyNames": {
+                "enum": [
+                    "bg.well",
+                    "bg.page",
+                    "bg.chrome",
+                    "bg.surface",
+                    "bg.control",
+                    "bg.overlay",
+                    "text.primary",
+                    "text.secondary",
+                    "text.link",
+                    "text.disabled",
+                    "border.subtle",
+                    "border.control",
+                    "border.selected",
+                    "accent.solid",
+                    "accent.on-solid",
+                    "accent.ring",
+                    "status.danger.solid",
+                    "status.danger.on-solid",
+                    "status.danger.text",
+                    "status.danger.subtle",
+                    "status.danger.border",
+                    "status.success.solid",
+                    "status.success.on-solid",
+                    "status.success.text",
+                    "status.success.subtle",
+                    "status.success.border",
+                    "status.warning.solid",
+                    "status.warning.on-solid",
+                    "status.warning.text",
+                    "status.warning.subtle",
+                    "status.warning.border",
+                    "status.info.solid",
+                    "status.info.on-solid",
+                    "status.info.text",
+                    "status.info.subtle",
+                    "status.info.border",
+                    "state.hover",
+                    "state.pressed",
+                    "state.fill-hover",
+                    "state.fill-pressed",
+                    "scrim",
+                    "shadow.color"
+                ]
+            },
+            "additionalProperties": {
+                "$ref": "#/$defs/color"
+            }
+        },
+        "font": {
+            "type": "object",
+            "required": [
+                "family"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "family": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "files": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "fallback": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "size-adjust": {
+                    "type": "number",
+                    "minimum": 0.75,
+                    "maximum": 1.25
+                },
+                "pixel-size": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                }
+            }
+        }
+    }
+}

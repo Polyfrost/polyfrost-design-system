@@ -1,0 +1,1816 @@
+{
+    "format": 1,
+    "base": {
+        "polyfrost": {
+            "dark": "dark",
+            "light": "light"
+        },
+        "polyglass": {
+            "dark": "dark-glass",
+            "light": "light-glass"
+        },
+        "pixel": {
+            "dark": "dark-pixel",
+            "light": "light-pixel"
+        }
+    },
+    "seeds": {
+        "background": "bg.page",
+        "surface": "bg.surface",
+        "text": "text.primary",
+        "text-secondary": "text.secondary",
+        "border": "border.subtle",
+        "accent": "accent.solid",
+        "danger": "status.danger.solid",
+        "success": "status.success.solid",
+        "warning": "status.warning.solid",
+        "info": "status.info.solid"
+    },
+    "rules": [
+        {
+            "if": {
+                "hasSeed": "background"
+            },
+            "set": {
+                "bg.page": {
+                    "seed": "background"
+                },
+                "bg.well": {
+                    "op": "mix",
+                    "from": {
+                        "seed": "background"
+                    },
+                    "to": {
+                        "mode": {
+                            "dark": "#000000",
+                            "light": "#FFFFFF"
+                        }
+                    },
+                    "amount": 0.04
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "surface"
+            },
+            "set": {
+                "bg.surface": {
+                    "seed": "surface"
+                },
+                "bg.chrome": {
+                    "op": "mix",
+                    "from": {
+                        "seed": "background"
+                    },
+                    "to": {
+                        "seed": "surface"
+                    },
+                    "amount": 0.25
+                },
+                "bg.control": {
+                    "op": "mix",
+                    "from": {
+                        "seed": "surface"
+                    },
+                    "to": {
+                        "seed": "text"
+                    },
+                    "amount": 0.06
+                },
+                "bg.overlay": {
+                    "op": "mix",
+                    "from": {
+                        "seed": "surface"
+                    },
+                    "to": {
+                        "seed": "text"
+                    },
+                    "amount": 0.03
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "text"
+            },
+            "set": {
+                "text.primary": {
+                    "seed": "text"
+                },
+                "text.secondary": {
+                    "op": "mix",
+                    "from": {
+                        "seed": "text"
+                    },
+                    "to": {
+                        "seed": "background"
+                    },
+                    "amount": 0.35
+                },
+                "text.disabled": {
+                    "op": "mix",
+                    "from": {
+                        "seed": "text"
+                    },
+                    "to": {
+                        "seed": "background"
+                    },
+                    "amount": 0.6
+                },
+                "state.hover": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "text"
+                    },
+                    "amount": {
+                        "alphaOf": {
+                            "base": "state.hover"
+                        }
+                    }
+                },
+                "state.pressed": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "text"
+                    },
+                    "amount": {
+                        "alphaOf": {
+                            "base": "state.pressed"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "text-secondary"
+            },
+            "set": {
+                "text.secondary": {
+                    "seed": "text-secondary"
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "border"
+            },
+            "set": {
+                "border.subtle": {
+                    "seed": "border"
+                },
+                "border.control": {
+                    "op": "readable",
+                    "color": {
+                        "op": "mix",
+                        "from": {
+                            "seed": "border"
+                        },
+                        "to": {
+                            "seed": "text"
+                        },
+                        "amount": 0.3
+                    },
+                    "on": [
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 3,
+                    "fallback": {
+                        "base": "border.control"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "accent"
+            },
+            "set": {
+                "accent.solid": {
+                    "op": "fillForLabel",
+                    "fill": {
+                        "seed": "accent"
+                    },
+                    "overlays": [
+                        {
+                            "token": "state.fill-hover"
+                        },
+                        {
+                            "token": "state.fill-pressed"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "accent.solid"
+                    }
+                },
+                "border.selected": {
+                    "seed": "accent"
+                },
+                "text.link": {
+                    "op": "readable",
+                    "color": {
+                        "seed": "accent"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "text.link"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "accent"
+            },
+            "styles": [
+                "polyfrost",
+                "polyglass"
+            ],
+            "set": {
+                "accent.ring": {
+                    "op": "readable",
+                    "color": {
+                        "seed": "accent"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.page"
+                        }
+                    ],
+                    "target": 3,
+                    "fallback": {
+                        "base": "accent.ring"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "accent"
+            },
+            "set": {
+                "accent.on-solid": {
+                    "op": "blackOrWhite",
+                    "on": [
+                        {
+                            "token": "accent.solid"
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-hover"
+                            },
+                            "over": {
+                                "token": "accent.solid"
+                            }
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-pressed"
+                            },
+                            "over": {
+                                "token": "accent.solid"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "danger"
+            },
+            "set": {
+                "status.danger.solid": {
+                    "op": "fillForLabel",
+                    "fill": {
+                        "seed": "danger"
+                    },
+                    "overlays": [
+                        {
+                            "token": "state.fill-hover"
+                        },
+                        {
+                            "token": "state.fill-pressed"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.danger.solid"
+                    }
+                },
+                "status.danger.text": {
+                    "op": "readable",
+                    "color": {
+                        "seed": "danger"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "op": "alpha",
+                                "color": {
+                                    "seed": "danger"
+                                },
+                                "amount": 0.16
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.danger.text"
+                    }
+                },
+                "status.danger.subtle": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "danger"
+                    },
+                    "amount": 0.16
+                },
+                "status.danger.border": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "danger"
+                    },
+                    "amount": 0.4
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "danger"
+            },
+            "set": {
+                "status.danger.on-solid": {
+                    "op": "blackOrWhite",
+                    "on": [
+                        {
+                            "token": "status.danger.solid"
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-hover"
+                            },
+                            "over": {
+                                "token": "status.danger.solid"
+                            }
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-pressed"
+                            },
+                            "over": {
+                                "token": "status.danger.solid"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "success"
+            },
+            "set": {
+                "status.success.solid": {
+                    "op": "fillForLabel",
+                    "fill": {
+                        "seed": "success"
+                    },
+                    "overlays": [
+                        {
+                            "token": "state.fill-hover"
+                        },
+                        {
+                            "token": "state.fill-pressed"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.success.solid"
+                    }
+                },
+                "status.success.text": {
+                    "op": "readable",
+                    "color": {
+                        "seed": "success"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "op": "alpha",
+                                "color": {
+                                    "seed": "success"
+                                },
+                                "amount": 0.16
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.success.text"
+                    }
+                },
+                "status.success.subtle": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "success"
+                    },
+                    "amount": 0.16
+                },
+                "status.success.border": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "success"
+                    },
+                    "amount": 0.4
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "success"
+            },
+            "set": {
+                "status.success.on-solid": {
+                    "op": "blackOrWhite",
+                    "on": [
+                        {
+                            "token": "status.success.solid"
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-hover"
+                            },
+                            "over": {
+                                "token": "status.success.solid"
+                            }
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-pressed"
+                            },
+                            "over": {
+                                "token": "status.success.solid"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "warning"
+            },
+            "set": {
+                "status.warning.solid": {
+                    "op": "fillForLabel",
+                    "fill": {
+                        "seed": "warning"
+                    },
+                    "overlays": [
+                        {
+                            "token": "state.fill-hover"
+                        },
+                        {
+                            "token": "state.fill-pressed"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.warning.solid"
+                    }
+                },
+                "status.warning.text": {
+                    "op": "readable",
+                    "color": {
+                        "seed": "warning"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "op": "alpha",
+                                "color": {
+                                    "seed": "warning"
+                                },
+                                "amount": 0.16
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.warning.text"
+                    }
+                },
+                "status.warning.subtle": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "warning"
+                    },
+                    "amount": 0.16
+                },
+                "status.warning.border": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "warning"
+                    },
+                    "amount": 0.4
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "warning"
+            },
+            "set": {
+                "status.warning.on-solid": {
+                    "op": "blackOrWhite",
+                    "on": [
+                        {
+                            "token": "status.warning.solid"
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-hover"
+                            },
+                            "over": {
+                                "token": "status.warning.solid"
+                            }
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-pressed"
+                            },
+                            "over": {
+                                "token": "status.warning.solid"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "info"
+            },
+            "set": {
+                "status.info.solid": {
+                    "op": "fillForLabel",
+                    "fill": {
+                        "seed": "info"
+                    },
+                    "overlays": [
+                        {
+                            "token": "state.fill-hover"
+                        },
+                        {
+                            "token": "state.fill-pressed"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.info.solid"
+                    }
+                },
+                "status.info.text": {
+                    "op": "readable",
+                    "color": {
+                        "seed": "info"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "op": "alpha",
+                                "color": {
+                                    "seed": "info"
+                                },
+                                "amount": 0.16
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.info.text"
+                    }
+                },
+                "status.info.subtle": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "info"
+                    },
+                    "amount": 0.16
+                },
+                "status.info.border": {
+                    "op": "alpha",
+                    "color": {
+                        "seed": "info"
+                    },
+                    "amount": 0.4
+                }
+            }
+        },
+        {
+            "if": {
+                "hasSeed": "info"
+            },
+            "set": {
+                "status.info.on-solid": {
+                    "op": "blackOrWhite",
+                    "on": [
+                        {
+                            "token": "status.info.solid"
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-hover"
+                            },
+                            "over": {
+                                "token": "status.info.solid"
+                            }
+                        },
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "state.fill-pressed"
+                            },
+                            "over": {
+                                "token": "status.info.solid"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "text"
+                ]
+            },
+            "set": {
+                "text.primary": {
+                    "op": "readable",
+                    "color": {
+                        "token": "text.primary"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 7,
+                    "fallback": {
+                        "base": "text.primary"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "text",
+                    "text-secondary"
+                ]
+            },
+            "set": {
+                "text.secondary": {
+                    "op": "readable",
+                    "color": {
+                        "token": "text.secondary"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "text.secondary"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "accent"
+                ]
+            },
+            "set": {
+                "text.link": {
+                    "op": "readable",
+                    "color": {
+                        "token": "text.link"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "text.link"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "border"
+                ]
+            },
+            "set": {
+                "border.control": {
+                    "op": "readable",
+                    "color": {
+                        "token": "border.control"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 3,
+                    "fallback": {
+                        "base": "border.control"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "danger"
+                ]
+            },
+            "set": {
+                "status.danger.text": {
+                    "op": "readable",
+                    "color": {
+                        "token": "status.danger.text"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.danger.subtle"
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.danger.text"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "success"
+                ]
+            },
+            "set": {
+                "status.success.text": {
+                    "op": "readable",
+                    "color": {
+                        "token": "status.success.text"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.success.subtle"
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.success.text"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "warning"
+                ]
+            },
+            "set": {
+                "status.warning.text": {
+                    "op": "readable",
+                    "color": {
+                        "token": "status.warning.text"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.warning.subtle"
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.warning.text"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "info"
+                ]
+            },
+            "set": {
+                "status.info.text": {
+                    "op": "readable",
+                    "color": {
+                        "token": "status.info.text"
+                    },
+                    "on": [
+                        {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.info.subtle"
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        {
+                            "token": "bg.well"
+                        },
+                        {
+                            "token": "bg.page"
+                        },
+                        {
+                            "token": "bg.chrome"
+                        },
+                        {
+                            "token": "bg.surface"
+                        },
+                        {
+                            "token": "bg.control"
+                        },
+                        {
+                            "token": "bg.overlay"
+                        }
+                    ],
+                    "target": 4.5,
+                    "fallback": {
+                        "base": "status.info.text"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "anySeed": [
+                    "background",
+                    "surface"
+                ],
+                "noSeed": [
+                    "accent"
+                ]
+            },
+            "styles": [
+                "polyfrost",
+                "polyglass"
+            ],
+            "set": {
+                "accent.ring": {
+                    "op": "readable",
+                    "color": {
+                        "token": "accent.ring"
+                    },
+                    "on": [
+                        {
+                            "token": "bg.page"
+                        }
+                    ],
+                    "target": 3,
+                    "fallback": {
+                        "base": "accent.ring"
+                    }
+                }
+            }
+        }
+    ],
+    "highContrast": {
+        "accent": [
+            {
+                "if": {
+                    "op": "below",
+                    "color": {
+                        "token": "accent.solid"
+                    },
+                    "on": {
+                        "token": "bg.page"
+                    },
+                    "target": 3
+                },
+                "set": {
+                    "accent.solid": {
+                        "base": "accent.solid"
+                    },
+                    "accent.on-solid": {
+                        "base": "accent.on-solid"
+                    },
+                    "accent.ring": {
+                        "base": "accent.ring"
+                    },
+                    "border.selected": {
+                        "base": "border.selected"
+                    },
+                    "text.link": {
+                        "base": "text.link"
+                    }
+                }
+            }
+        ],
+        "derive": [
+            {
+                "set": {
+                    "text.primary": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "text.primary"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "text.primary"
+                        }
+                    },
+                    "text.secondary": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "text.secondary"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "text.secondary"
+                        }
+                    },
+                    "text.link": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "text.link"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "text.link"
+                        }
+                    },
+                    "status.danger.text": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.danger.text"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "op": "flatten",
+                                "color": {
+                                    "token": "status.danger.subtle"
+                                },
+                                "over": {
+                                    "token": "bg.surface"
+                                }
+                            },
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.danger.text"
+                        }
+                    },
+                    "status.success.text": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.success.text"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "op": "flatten",
+                                "color": {
+                                    "token": "status.success.subtle"
+                                },
+                                "over": {
+                                    "token": "bg.surface"
+                                }
+                            },
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.success.text"
+                        }
+                    },
+                    "status.warning.text": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.warning.text"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "op": "flatten",
+                                "color": {
+                                    "token": "status.warning.subtle"
+                                },
+                                "over": {
+                                    "token": "bg.surface"
+                                }
+                            },
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.warning.text"
+                        }
+                    },
+                    "status.info.text": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "status.info.text"
+                            },
+                            "over": {
+                                "token": "bg.page"
+                            }
+                        },
+                        "on": [
+                            {
+                                "op": "flatten",
+                                "color": {
+                                    "token": "status.info.subtle"
+                                },
+                                "over": {
+                                    "token": "bg.surface"
+                                }
+                            },
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.info.text"
+                        }
+                    },
+                    "border.subtle": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "border.subtle"
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        "on": [
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            }
+                        ],
+                        "target": 3,
+                        "fallback": {
+                            "base": "border.subtle"
+                        }
+                    },
+                    "border.control": {
+                        "op": "readable",
+                        "color": {
+                            "op": "flatten",
+                            "color": {
+                                "token": "border.control"
+                            },
+                            "over": {
+                                "token": "bg.surface"
+                            }
+                        },
+                        "on": [
+                            {
+                                "token": "bg.well"
+                            },
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.chrome"
+                            },
+                            {
+                                "token": "bg.surface"
+                            },
+                            {
+                                "token": "bg.control"
+                            },
+                            {
+                                "token": "bg.overlay"
+                            }
+                        ],
+                        "target": 3,
+                        "fallback": {
+                            "base": "border.control"
+                        }
+                    },
+                    "accent.solid": {
+                        "op": "readable",
+                        "color": {
+                            "token": "accent.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "accent.on-solid"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "accent.solid"
+                        }
+                    },
+                    "status.danger.solid": {
+                        "op": "readable",
+                        "color": {
+                            "token": "status.danger.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "status.danger.on-solid"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.danger.solid"
+                        }
+                    },
+                    "status.success.solid": {
+                        "op": "readable",
+                        "color": {
+                            "token": "status.success.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "status.success.on-solid"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.success.solid"
+                        }
+                    },
+                    "status.warning.solid": {
+                        "op": "readable",
+                        "color": {
+                            "token": "status.warning.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "status.warning.on-solid"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.warning.solid"
+                        }
+                    },
+                    "status.info.solid": {
+                        "op": "readable",
+                        "color": {
+                            "token": "status.info.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "status.info.on-solid"
+                            }
+                        ],
+                        "target": 7,
+                        "fallback": {
+                            "base": "status.info.solid"
+                        }
+                    }
+                }
+            },
+            {
+                "set": {
+                    "border.selected": {
+                        "op": "readable",
+                        "color": {
+                            "token": "accent.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.surface"
+                            }
+                        ],
+                        "target": 3,
+                        "fallback": {
+                            "base": "border.selected"
+                        }
+                    }
+                }
+            },
+            {
+                "styles": [
+                    "polyfrost",
+                    "polyglass"
+                ],
+                "set": {
+                    "accent.ring": {
+                        "op": "readable",
+                        "color": {
+                            "token": "accent.solid"
+                        },
+                        "on": [
+                            {
+                                "token": "bg.page"
+                            },
+                            {
+                                "token": "bg.surface"
+                            }
+                        ],
+                        "target": 3,
+                        "fallback": {
+                            "base": "accent.ring"
+                        }
+                    }
+                }
+            }
+        ],
+        "ringWidth": "focus.ring-high-contrast",
+        "glass": 0
+    },
+    "glass": {
+        "styles": [
+            "polyglass"
+        ],
+        "reference": 100,
+        "tokens": [
+            "bg.well",
+            "bg.page",
+            "bg.chrome",
+            "bg.surface",
+            "bg.control",
+            "bg.overlay"
+        ],
+        "baseAlpha": {
+            "background": [
+                "bg.page",
+                "bg.well"
+            ],
+            "surface": [
+                "bg.surface",
+                "bg.chrome",
+                "bg.control",
+                "bg.overlay"
+            ]
+        }
+    },
+    "color": {
+        "achromaticChroma": 0.0001,
+        "gamutTolerance": 0.0005,
+        "gamutSteps": 20,
+        "readableStep": 0.003
+    },
+    "shareCode": {
+        "prefix": "PT1.",
+        "maxLength": 4096,
+        "compression": "zlib",
+        "encoding": "base64url",
+        "maxJsonBytes": 65536
+    },
+    "oc1": {
+        "prefix": "OC1.",
+        "maxLength": 1024,
+        "maxJsonBytes": 4096,
+        "compression": "zlib",
+        "encoding": "base64url",
+        "version": 1,
+        "styles": {
+            "polyfrosted": "polyfrost",
+            "polyglass": "polyglass",
+            "minecraft": "pixel"
+        },
+        "modes": {
+            "true": "light",
+            "false": "dark"
+        },
+        "colorOrder": "argb",
+        "colors": {
+            "bg": {
+                "seed": "background",
+                "opaque": true,
+                "required": true
+            },
+            "surface": {
+                "seed": "surface",
+                "opaque": true,
+                "required": true
+            },
+            "text": {
+                "seed": "text",
+                "opaque": true,
+                "required": true
+            },
+            "text2": {
+                "seed": "text-secondary",
+                "opaque": false,
+                "required": true
+            },
+            "border": {
+                "seed": "border",
+                "opaque": false,
+                "required": true
+            },
+            "accent": {
+                "seed": "accent",
+                "opaque": true,
+                "required": false
+            }
+        },
+        "corners": {
+            "rounded": 1,
+            "soft": 0.5,
+            "square": 0
+        },
+        "defaultCorners": "rounded",
+        "glass": {
+            "min": 0,
+            "max": 100,
+            "default": 0,
+            "styles": [
+                "polyglass"
+            ]
+        },
+        "name": {
+            "maxLength": 24,
+            "default": "Custom",
+            "remove": [
+                "§"
+            ],
+            "removeControl": true
+        }
+    }
+}

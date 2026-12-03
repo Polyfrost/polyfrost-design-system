@@ -109,8 +109,11 @@ function oklchToLinear(l: number, c: number, h: number): [number, number, number
     ];
 }
 
+export const GAMUT_TOLERANCE = 0.0005;
+export const GAMUT_STEPS = 20;
+
 function inGamut(l: number, c: number, h: number): boolean {
-    return oklchToLinear(l, c, h).every((v) => v >= -0.0005 && v <= 1.0005);
+    return oklchToLinear(l, c, h).every((v) => v >= -GAMUT_TOLERANCE && v <= 1 + GAMUT_TOLERANCE);
 }
 
 export function fromOklch(l: number, c: number, h: number): string {
@@ -122,7 +125,7 @@ export function tone(l: number, c: number, h: number): string {
     if (inGamut(l, c, h)) return fromOklch(l, c, h);
     let lo = 0;
     let hi = c;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < GAMUT_STEPS; i++) {
         const mid = (lo + hi) / 2;
         if (inGamut(l, mid, h)) lo = mid;
         else hi = mid;
@@ -154,4 +157,63 @@ export function alphaFor(hex: string, backgrounds: string[], target: number): nu
         if (backgrounds.every((bg) => ratio(mix(hex, bg, a), bg) >= target)) return +a.toFixed(2);
     }
     return 1;
+}
+
+export function normalizeHex(hex: string): string {
+    return toHex8(parseHex(hex));
+}
+
+export function mixOklch(from: string, to: string, amount: number, achromatic: number): string {
+    const a = parseHex(from);
+    const b = parseHex(to);
+    const [l1, c1, h1] = oklch(a);
+    const [l2, c2, h2] = oklch(b);
+    let hue = 0;
+    if (c1 < achromatic && c2 >= achromatic) hue = h2;
+    else if (c2 < achromatic && c1 >= achromatic) hue = h1;
+    else if (c1 >= achromatic && c2 >= achromatic) {
+        let delta = h2 - h1;
+        if (delta > 180) delta -= 360;
+        else if (delta < -180) delta += 360;
+        hue = (((h1 + delta * amount) % 360) + 360) % 360;
+    }
+    const rgb = parseHex(tone(l1 + (l2 - l1) * amount, c1 + (c2 - c1) * amount, hue));
+    return toHex8({ ...rgb, a: a.a + (b.a - a.a) * amount });
+}
+
+export function blackOrWhite(fills: string | string[]): string {
+    const list = Array.isArray(fills) ? fills : [fills];
+    const worst = (label: string) => Math.min(...list.map((fill) => ratio(label, fill)));
+    return worst("#FFFFFF") >= worst("#000000") ? "#FFFFFF" : "#000000";
+}
+
+export function readable(hex: string, backgrounds: string[], target: number, step: number): string | undefined {
+    const passes = (color: string) => backgrounds.every((bg) => ratio(color, bg) >= target);
+    const source = parseHex(hex);
+    if (passes(hex)) return toHex8(source);
+    const failing = backgrounds.find((bg) => ratio(hex, bg) < target)!;
+    const up = ratio("#FFFFFF", failing) > ratio("#000000", failing);
+    const [l, c, h] = oklch(source);
+    for (let i = 1; ; i++) {
+        const next = Math.max(0, Math.min(1, up ? l + i * step : l - i * step));
+        const candidate = toHex8({ ...parseHex(tone(next, c, h)), a: source.a });
+        if (passes(candidate)) return candidate;
+        if (next === 0 || next === 1) return undefined;
+    }
+}
+
+export function fillForLabel(fill: string, overlays: string[], target: number, step: number): string | undefined {
+    const states = (f: string) => [f, ...overlays.map((o) => flatten(o, f))];
+    const worst = (label: string, f: string) => Math.min(...states(f).map((s) => ratio(label, s)));
+    const reads = (f: string) => Math.max(worst("#FFFFFF", f), worst("#000000", f)) >= target;
+    const source = parseHex(fill);
+    if (reads(fill)) return toHex8(source);
+    const darken = blackOrWhite(states(fill)) === "#FFFFFF";
+    const [l, c, h] = oklch(source);
+    for (let i = 1; ; i++) {
+        const next = Math.max(0, Math.min(1, darken ? l - i * step : l + i * step));
+        const candidate = toHex8({ ...parseHex(tone(next, c, h)), a: source.a });
+        if (reads(candidate)) return candidate;
+        if (next === 0 || next === 1) return undefined;
+    }
 }
