@@ -4,7 +4,13 @@
     "description": "Polyfrost's design tokens and themes for the web, as CSS variables, Tailwind v4, UnoCSS and JSON.",
     "author": "Polyfrost",
     "license": "SEE LICENSE IN LICENSE",
-    "private": true,
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Polyfrost/polyfrost-design-system.git"
+    },
+    "publishConfig": {
+        "registry": "https://npm.pkg.github.com"
+    },
     "type": "module",
     "files": [
         "dist"
