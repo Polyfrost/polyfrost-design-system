@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import type { TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
 import { unoPreset } from "../emit/uno.ts";
 import { tokensCss } from "../emit/web.ts";
+import { cascadedValue, cssRules, elements, rootStates, variantMatches } from "./css-scheme.ts";
+import type { CssRule } from "./css-scheme.ts";
 import { buildThemes, SCHEMES } from "../lib/themes.ts";
 import { loadTokens, TokenSet } from "../lib/tokens.ts";
 import type { Scheme } from "../lib/themes.ts";
@@ -100,15 +102,64 @@ test("every referenced variable exists in tokens.css and none is redeclared", ()
     assert.doesNotMatch(source, /--pf-[a-z0-9-]+\s*:/);
 });
 
-test("the light variant strips light: and prefixes the light selector", async () => {
+const explicitLight = ':root:is(.light, [data-theme="light"])';
+const systemLight = ":root:not(.dark):not([data-theme])";
+const notLight = ':root:not(.light):not([data-theme="light"])';
+const explicitDark = `${notLight}:is(.dark, [data-theme])`;
+const scoped = (root: string) => `:where(${root}, ${root} *)`;
+
+type Context = { prefix: string; selector: string; parent?: string };
+type Handler = { matcher: string; handle: (c: Context, next: (c: Context) => Context) => Context };
+
+async function branches(name: string, utility: string, context: Context = { prefix: "", selector: ".x" }): Promise<Context[]> {
     const { variants } = (await load()).presetPolyfrost();
-    const [light] = variants;
-    assert.equal(light.match("bg-red"), undefined);
-    const handler = light.match("light:bg-page");
-    assert.equal(handler.matcher, "bg-page");
-    let seen: { prefix: string } | undefined;
-    handler.handle({ prefix: "" }, (input: { prefix: string }) => (seen = input));
-    assert.equal(seen!.prefix, ':is(.light, [data-theme="light"]) $$ ');
+    const variant = variants.find((v: { name: string }) => v.name === name);
+    assert.ok(variant, name);
+    assert.equal(variant.order, -1);
+    assert.equal(variant.match("bg-red"), undefined);
+    const handlers: Handler[] = variant.match(utility);
+    assert.ok(Array.isArray(handlers));
+    return handlers.map((h) => {
+        assert.equal(h.matcher, "bg-page");
+        return h.handle(context, (input) => input);
+    });
+}
+
+test("the light variant matches an explicit light root and a light system with no theme set", async () => {
+    assert.deepEqual(await branches("light", "light:bg-page"), [
+        { prefix: "", selector: `.x${scoped(explicitLight)}` },
+        { prefix: "", selector: `.x${scoped(systemLight)}`, parent: "@media (prefers-color-scheme: light)" },
+    ]);
+});
+
+test("the dark variant matches an explicit dark root and a non-light system with no light theme set", async () => {
+    assert.deepEqual(await branches("dark", "dark:bg-page"), [
+        { prefix: "", selector: `.x${scoped(explicitDark)}` },
+        { prefix: "", selector: `.x${scoped(notLight)}`, parent: "@media not all and (prefers-color-scheme: light)" },
+    ]);
+});
+
+test("the scheme variants nest inside an outer media parent", async () => {
+    const [, nested] = await branches("light", "light-bg-page", { prefix: "", selector: ".x", parent: "@media (min-width: 640px)" });
+    assert.equal(nested.parent, "@media (min-width: 640px) $$ @media (prefers-color-scheme: light)");
+});
+
+test("the light and dark variants agree with the scheme tokens.css picks for every root state", async () => {
+    const tokenRules = cssRules(tokens);
+    const rules = async (name: string): Promise<CssRule[]> =>
+        (await branches(name, `${name}:bg-page`)).map((c) => ({ selector: `&${c.selector.slice(2)}`, media: c.parent?.replace(/^@media /, ""), body: [] }));
+    const light = await rules("light");
+    const dark = await rules("dark");
+    const lightPage = themes.find((t) => t.id === "light")!.colors["bg.page"].toLowerCase();
+    for (const state of rootStates()) {
+        const [root, child] = elements(state);
+        const isLight = cascadedValue(tokenRules, "--pf-bg-page", state, root)?.toLowerCase() === lightPage;
+        for (const el of [root, child]) {
+            const where = `${state.label} ${el.root ? "root" : "child"}`;
+            assert.equal(variantMatches(light, state, el), isLight, `light: ${where}`);
+            assert.equal(variantMatches(dark, state, el), !isLight, `dark: ${where}`);
+        }
+    }
 });
 
 test("output is deterministic and leaves tokens.css untouched", () => {
@@ -117,14 +168,22 @@ test("output is deterministic and leaves tokens.css untouched", () => {
     assert.ok(!source.includes("\r"));
 });
 
-const pnpm = "D:/Development/Projects/Teams/Polyfrost/website/node_modules/.pnpm/";
-const corePath = `${pnpm}@unocss+core@66.6.8/node_modules/@unocss/core/dist/index.mjs`;
-const windPath = `${pnpm}@unocss+preset-wind3@66.6.8/node_modules/@unocss/preset-wind3/dist/index.mjs`;
-test("UnoCSS generates bg, rounded, text and light utilities from the variables", { skip: !existsSync(corePath) || !existsSync(windPath) }, async () => {
-    const { createGenerator } = await import(pathToFileURL(corePath).href);
-    const { presetWind3 } = await import(pathToFileURL(windPath).href);
+async function importOptional(t: TestContext, name: string) {
+    try {
+        return await import(name);
+    } catch (error) {
+        if ((error as { code?: string }).code !== "ERR_MODULE_NOT_FOUND" || !String(error).includes(`'${name}'`)) throw error;
+        t.skip(`${name} is not installed. Add it as a devDependency to run this test.`);
+        return undefined;
+    }
+}
+
+test("UnoCSS generates bg, rounded, text and light utilities from the variables", async (t) => {
+    const unocss = await importOptional(t, "unocss");
+    if (!unocss) return;
+    const { createGenerator, presetWind3 } = unocss;
     const generator = await createGenerator({ presets: [presetWind3(), (await load()).presetPolyfrost()] });
-    const { css } = await generator.generate("bg-page bg-control border-control text-primary text-on-accent text-danger bg-danger-subtle ring-accent rounded-lg text-body light:bg-surface", { preflights: false });
+    const { css } = await generator.generate("bg-page bg-control border-control text-primary text-on-accent text-danger bg-danger-subtle ring-accent rounded-lg text-body light:bg-surface dark:bg-page", { preflights: false });
     for (const rule of [
         ".bg-page{background-color:var(--pf-bg-page);}",
         ".bg-control{background-color:var(--pf-bg-control);}",
@@ -136,7 +195,12 @@ test("UnoCSS generates bg, rounded, text and light utilities from the variables"
         ".ring-accent{--un-ring-color:var(--pf-accent-ring);}",
         ".rounded-lg{border-radius:var(--pf-radius-lg);}",
         ".text-body{font-size:var(--pf-type-body-size);line-height:var(--pf-type-body-line-height);font-weight:var(--pf-type-body-weight);}",
-        ':is(.light, [data-theme="light"]) .light\\:bg-surface{background-color:var(--pf-bg-surface);}',
+        `.light\\:bg-surface${scoped(explicitLight)}{background-color:var(--pf-bg-surface);}`,
+        `.light\\:bg-surface${scoped(systemLight)}{background-color:var(--pf-bg-surface);}`,
+        `.dark\\:bg-page${scoped(explicitDark)}{background-color:var(--pf-bg-page);}`,
+        `.dark\\:bg-page${scoped(notLight)}{background-color:var(--pf-bg-page);}`,
+        "@media (prefers-color-scheme: light){",
+        "@media not all and (prefers-color-scheme: light){",
     ]) {
         assert.ok(css.includes(rule), rule);
     }

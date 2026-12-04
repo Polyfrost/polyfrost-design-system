@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import type { TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
 import { tailwindCss } from "../emit/tailwind.ts";
 import { tokensCss } from "../emit/web.ts";
+import { cascadedValue, cssRules, customVariant, elements, rootStates, variantMatches } from "./css-scheme.ts";
 import { buildThemes, SCHEMES } from "../lib/themes.ts";
 import { loadTokens, TokenSet } from "../lib/tokens.ts";
 import type { Scheme } from "../lib/themes.ts";
@@ -102,11 +103,76 @@ test("it maps radius, shadow, font, easing and every type role", () => {
     }
 });
 
-test("it declares the light and dark variants with the selectors tokens.css uses", () => {
-    assert.match(css, /^@custom-variant light \(&:where\(\.light, \.light \*, \[data-theme="light"\], \[data-theme="light"\] \*\)\);$/m);
-    assert.match(css, /^@custom-variant dark \(&:where\(:not\(\.light, \.light \*, \[data-theme="light"\], \[data-theme="light"\] \*\)\)\);$/m);
-    assert.ok(tokens.includes(':root.light, :root[data-theme="light"] {'));
-    assert.match(css, /^@theme inline \{$/m);
+test("it maps every duration and layer so duration and z utilities match UnoCSS", () => {
+    const durations = baseSet.under("duration").filter((t) => t.type === "duration");
+    const layers = baseSet.under("layer");
+    assert.ok(durations.length > 0 && layers.length > 0);
+    for (const t of durations) {
+        const line = `--transition-duration-${t.path.at(-1)}: var(--pf-${t.path.join("-")});`;
+        assert.ok(css.includes(`    ${line}\n`), line);
+    }
+    for (const t of layers) {
+        const line = `--z-index-${t.path.at(-1)}: var(--pf-${t.path.join("-")});`;
+        assert.ok(css.includes(`    ${line}\n`), line);
+    }
+});
+
+const explicitLight = ':root:is(.light, [data-theme="light"])';
+const systemLight = ":root:not(.dark):not([data-theme])";
+const notLight = ':root:not(.light):not([data-theme="light"])';
+const explicitDark = `${notLight}:is(.dark, [data-theme])`;
+const scoped = (root: string) => `&:where(${root}, ${root} *)`;
+
+test("it declares the light and dark variants with @slot blocks that follow the system scheme", () => {
+    assert.ok(
+        css.startsWith(
+            [
+                "@custom-variant light {",
+                `    ${scoped(explicitLight)} {`,
+                "        @slot;",
+                "    }",
+                "    @media (prefers-color-scheme: light) {",
+                `        ${scoped(systemLight)} {`,
+                "            @slot;",
+                "        }",
+                "    }",
+                "}",
+                "@custom-variant dark {",
+                `    ${scoped(explicitDark)} {`,
+                "        @slot;",
+                "    }",
+                "    @media not all and (prefers-color-scheme: light) {",
+                `        ${scoped(notLight)} {`,
+                "            @slot;",
+                "        }",
+                "    }",
+                "}",
+                "",
+                "@theme inline {",
+            ].join("\n"),
+        ),
+        css.slice(0, 800),
+    );
+});
+
+test("the light and dark variants agree with the scheme tokens.css picks for every root state", () => {
+    const tokenRules = cssRules(tokens);
+    const light = customVariant(css, "light");
+    const dark = customVariant(css, "dark");
+    const darkPage = themes.find((t) => t.id === "dark")!.colors["bg.page"].toLowerCase();
+    const lightPage = themes.find((t) => t.id === "light")!.colors["bg.page"].toLowerCase();
+    assert.notEqual(darkPage, lightPage);
+    for (const state of rootStates()) {
+        const [root, child] = elements(state);
+        const page = cascadedValue(tokenRules, "--pf-bg-page", state, root)?.toLowerCase();
+        assert.ok(page === darkPage || page === lightPage, `${state.label}: ${page}`);
+        const isLight = page === lightPage;
+        for (const el of [root, child]) {
+            const where = `${state.label} ${el.root ? "root" : "child"}`;
+            assert.equal(variantMatches(light, state, el), isLight, `light: ${where}`);
+            assert.equal(variantMatches(dark, state, el), !isLight, `dark: ${where}`);
+        }
+    }
 });
 
 test("output is deterministic and leaves tokens.css untouched", () => {
@@ -116,9 +182,20 @@ test("output is deterministic and leaves tokens.css untouched", () => {
     assert.ok(css.endsWith("}\n"));
 });
 
-const twRoot = "D:/Development/Caches/npm/_npx/d5a21b9b762f07be/node_modules/tailwindcss/dist/lib.mjs";
-test("Tailwind compiles the short color, rounded, text and light utilities to the variables", { skip: !existsSync(twRoot) }, async () => {
-    const { compile } = await import(pathToFileURL(twRoot).href);
+async function importOptional(t: TestContext, name: string) {
+    try {
+        return await import(name);
+    } catch (error) {
+        if ((error as { code?: string }).code !== "ERR_MODULE_NOT_FOUND" || !String(error).includes(`'${name}'`)) throw error;
+        t.skip(`${name} is not installed. Add it as a devDependency to run this test.`);
+        return undefined;
+    }
+}
+
+test("Tailwind compiles the short color, rounded, text and light utilities to the variables", async (t) => {
+    const tailwind = await importOptional(t, "tailwindcss");
+    if (!tailwind) return;
+    const { compile } = tailwind;
     const compiler = await compile(`@tailwind utilities;\n${css}`, { loadStylesheet: async (id: string, b: string) => ({ path: id, base: b, content: "" }) });
     const out: string = compiler.build([
         "bg-page",
@@ -133,6 +210,7 @@ test("Tailwind compiles the short color, rounded, text and light utilities to th
         "rounded-lg",
         "text-body",
         "light:bg-surface",
+        "dark:bg-page",
     ]);
     const flat = out.replace(/\s+/g, " ");
     for (const rule of [
@@ -147,7 +225,12 @@ test("Tailwind compiles the short color, rounded, text and light utilities to th
         ".ring-accent { --tw-ring-color: var(--pf-accent-ring); }",
         ".rounded-lg { border-radius: var(--pf-radius-lg); }",
         "font-size: var(--pf-type-body-size); line-height: var(--tw-leading, var(--pf-type-body-line-height));",
-        '.light\\:bg-surface { &:where(.light, .light *, [data-theme="light"], [data-theme="light"] *) { background-color: var(--pf-bg-surface); } }',
+        `${scoped(explicitLight).slice(1)} { background-color: var(--pf-bg-surface); }`,
+        `${scoped(systemLight).slice(1)} { background-color: var(--pf-bg-surface); }`,
+        `${scoped(explicitDark).slice(1)} { background-color: var(--pf-bg-page); }`,
+        `${scoped(notLight).slice(1)} { background-color: var(--pf-bg-page); }`,
+        "@media (prefers-color-scheme: light) {",
+        "@media not all and (prefers-color-scheme: light) {",
     ]) {
         assert.ok(flat.includes(rule), rule);
     }

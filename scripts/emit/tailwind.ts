@@ -31,6 +31,32 @@ export interface FrameworkMap {
     texts: TextRole[];
 }
 
+export interface SchemeBranch {
+    media?: string;
+    root: string;
+}
+
+const NOT_LIGHT = ':root:not(.light):not([data-theme="light"])';
+
+export const SCHEME_VARIANTS: Record<"light" | "dark", SchemeBranch[]> = {
+    light: [{ root: ':root:is(.light, [data-theme="light"])' }, { media: "(prefers-color-scheme: light)", root: ":root:not(.dark):not([data-theme])" }],
+    dark: [{ root: `${NOT_LIGHT}:is(.dark, [data-theme])` }, { media: "not all and (prefers-color-scheme: light)", root: NOT_LIGHT }],
+};
+
+export const schemeScope = (root: string) => `:where(${root}, ${root} *)`;
+
+function customVariant(name: string, branches: SchemeBranch[]): string[] {
+    const lines = [`@custom-variant ${name} {`];
+    for (const { media, root } of branches) {
+        const indent = media ? "        " : "    ";
+        if (media) lines.push(`    @media ${media} {`);
+        lines.push(`${indent}&${schemeScope(root)} {`, `${indent}    @slot;`, `${indent}}`);
+        if (media) lines.push("    }");
+    }
+    lines.push("}");
+    return lines;
+}
+
 const pf = (...path: string[]) => `var(--pf-${path.join("-")})`;
 const last = (path: string[]) => path[path.length - 1];
 
@@ -116,6 +142,8 @@ export function tailwindCss(themes: Theme[], set: TokenSet): string {
     add("font", map.fonts);
     add("font-weight", map.fontWeights);
     add("ease", map.easings);
+    add("transition-duration", map.durations);
+    add("z-index", map.layers);
     add("spacing", map.spacing);
     for (const t of map.texts) {
         lines.push(`    --text-${t.name}: ${t.size};`);
@@ -123,10 +151,9 @@ export function tailwindCss(themes: Theme[], set: TokenSet): string {
         lines.push(`    --text-${t.name}--font-weight: ${t.weight};`);
     }
 
-    const light = '.light, .light *, [data-theme="light"], [data-theme="light"] *';
     return [
-        `@custom-variant light (&:where(${light}));`,
-        `@custom-variant dark (&:where(:not(${light})));`,
+        ...customVariant("light", SCHEME_VARIANTS.light),
+        ...customVariant("dark", SCHEME_VARIANTS.dark),
         "",
         "@theme inline {",
         ...lines,

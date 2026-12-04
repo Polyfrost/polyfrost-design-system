@@ -1,8 +1,11 @@
 import type { Theme } from "../lib/themes.ts";
+import { aliasTarget } from "../lib/tokens.ts";
 import type { ShadowLayer, Token, TokenSet, TypographyValue } from "../lib/tokens.ts";
 
 const PREFIX = "--pf-";
 const FOUNDATION_GROUPS = ["space", "layout", "radius", "size", "border-width", "focus", "opacity", "duration", "easing", "spring", "motion", "layer", "font", "type"];
+
+const UI_FAMILY = "font.family.sans";
 
 const varName = (path: string[]) => PREFIX + path.join("-");
 
@@ -12,6 +15,20 @@ function shadowCss(layers: ShadowLayer[]): string {
 
 function fontStack(families: string[]): string {
     return families.map((f) => (/\s/.test(f) ? `"${f}"` : f)).join(", ");
+}
+
+function rawValue(set: TokenSet, value: unknown): unknown {
+    for (let target = aliasTarget(value); target; target = aliasTarget(value)) value = set.get(target).value;
+    return value;
+}
+
+function usesUiFamily(set: TokenSet, token: Token): boolean {
+    let family = (rawValue(set, token.value) as { fontFamily?: unknown }).fontFamily;
+    for (let target = aliasTarget(family); target; target = aliasTarget(family)) {
+        if (target === UI_FAMILY) return true;
+        family = set.get(target).value;
+    }
+    return false;
 }
 
 function foundationVars(set: TokenSet): [string, string][] {
@@ -27,7 +44,7 @@ function foundationVars(set: TokenSet): [string, string][] {
                 break;
             case "typography": {
                 const t = value as TypographyValue;
-                out.push([varName([...token.path, "font"]), fontStack(t.fontFamily)]);
+                out.push([varName([...token.path, "font"]), usesUiFamily(set, token) ? `var(${varName(["font", "family", "ui"])})` : fontStack(t.fontFamily)]);
                 out.push([varName([...token.path, "size"]), t.fontSize]);
                 out.push([varName([...token.path, "line-height"]), t.lineHeight]);
                 out.push([varName([...token.path, "weight"]), String(t.fontWeight)]);

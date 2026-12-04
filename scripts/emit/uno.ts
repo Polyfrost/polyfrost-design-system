@@ -1,4 +1,4 @@
-import { frameworkMap } from "./tailwind.ts";
+import { frameworkMap, SCHEME_VARIANTS, schemeScope } from "./tailwind.ts";
 import type { ColorEntry } from "./tailwind.ts";
 import type { Theme } from "../lib/themes.ts";
 import type { TokenSet } from "../lib/tokens.ts";
@@ -30,30 +30,46 @@ export function unoPreset(themes: Theme[], set: TokenSet): Record<string, string
         zIndex: record(map.layers),
     };
 
+    const schemes = Object.fromEntries(
+        Object.entries(SCHEME_VARIANTS).map(([name, branches]) => [
+            name,
+            branches.map(({ media, root }) => ({ ...(media ? { parent: `@media ${media}` } : {}), selector: schemeScope(root) })),
+        ]),
+    );
+
     const js = `const theme = ${JSON.stringify(theme, null, 4)};
 
-const lightSelector = ':is(.light, [data-theme="light"])';
+const schemes = ${JSON.stringify(schemes, null, 4)};
 
-const lightVariant = {
-    name: "light",
-    order: -1,
-    match(input) {
-        const match = /^light[:-]/.exec(input);
-        if (!match) return undefined;
-        return {
-            matcher: input.slice(match[0].length),
-            handle: (context, next) => next({ ...context, prefix: \`\${lightSelector} $$ \${context.prefix}\` }),
-        };
-    },
-    autocomplete: "light:",
-};
+function schemeVariant(name) {
+    const prefix = new RegExp(\`^\${name}[:-]\`);
+    return {
+        name,
+        order: -1,
+        match(input) {
+            const match = prefix.exec(input);
+            if (!match) return undefined;
+            const matcher = input.slice(match[0].length);
+            return schemes[name].map(({ parent, selector }) => ({
+                matcher,
+                handle: (context, next) =>
+                    next({
+                        ...context,
+                        selector: \`\${context.selector}\${selector}\`,
+                        ...(parent ? { parent: context.parent ? \`\${context.parent} $$ \${parent}\` : parent } : {}),
+                    }),
+            }));
+        },
+        autocomplete: \`\${name}:\`,
+    };
+}
 
 export function presetPolyfrost() {
     return {
         name: "@polyfrost/design-system",
         enforce: "post",
         theme,
-        variants: [lightVariant],
+        variants: [schemeVariant("light"), schemeVariant("dark")],
     };
 }
 

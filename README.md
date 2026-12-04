@@ -85,9 +85,11 @@ With Tailwind v4, import the tokens before the theme file:
 
 Then use classes like `bg-page`, `bg-control`, `text-primary`, `border-control`, `ring-accent`, `text-danger`, `rounded-lg`, `text-body` and `light:bg-surface`. Each color group has its own namespace, so `bg-control` and `border-control` are different colors, and Tailwind's default palette still works.
 
+Type classes like `text-body` set size, line height and weight, not the font. Add `font-ui` to your app's root element so text uses the theme's font, including the pixel font under the pixel style. The package doesn't ship font files, so load Poppins and the Minecraft font yourself, for example with `@font-face`. Without them the browser uses the fallback fonts.
+
 With UnoCSS, add `presetPolyfrost()` from `@polyfrost/design-system/uno` after `presetUno()`, and import `tokens.css` in your app. The class names are the same. In UnoCSS, `ring-accent` uses the border colors.
 
-The `light:` variant matches `.light` and `data-theme="light"` only. It doesn't follow the system setting.
+The `light:` and `dark:` variants pick the same scheme as `tokens.css`. A `light` or `dark` class or a `data-theme` attribute wins. Without one, they follow the system setting.
 
 ## Kotlin
 
