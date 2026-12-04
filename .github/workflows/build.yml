@@ -24,8 +24,8 @@ jobs:
       - name: Check the generated Rust is up to date
         run: git diff --exit-code -- rust/src/generated && test -z "$(git status --porcelain -- rust/src/generated)"
 
-      - name: Install the system libraries for gilrs
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+      - name: Install the system libraries for gilrs and Freya
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config libfontconfig1-dev libfreetype-dev
 
       - name: Lint the Rust crate
         working-directory: rust
