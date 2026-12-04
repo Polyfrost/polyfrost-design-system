@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -114,6 +115,7 @@ public fun LegacyText(
                 textAlign = textAlign,
                 baselineShift = shift,
             ),
+            LocalDensity.current,
         ),
         maxLines = maxLines,
         overflow = overflow,
@@ -152,6 +154,7 @@ public fun StyledText(
                     textAlign = textAlign ?: style.textAlign,
                 ),
             ),
+            LocalDensity.current,
         ),
         onTextLayout = onTextLayout,
         overflow = overflow,

@@ -41,6 +41,7 @@ import org.polyfrost.design.ui.internal.themes.UITheme
 import org.polyfrost.design.ui.internal.themes.updateAccent
 import org.polyfrost.design.ui.internal.themes.variantOf
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.ThemeFile
 
 class PolyHostRoutingTest {
     private val host = FakeHost()
@@ -209,6 +210,17 @@ class PolyHostRoutingTest {
         assertEquals(PolyGlassLight.isLight, variant.isLight)
         assertEquals(PolyGlassLight.isPolyGlass, variant.isPolyGlass)
         assertSame(PolyfrostedDark, variantOf(PolyfrostedDark, dark = true, keepAccent = true, opaque = false, accent = Color.Red))
+    }
+
+    @Test
+    fun themeVariantsKeepTheSiblingsExplicitMode() {
+        val light = ThemeFile.parse("""{"format":1,"id":"sibling","name":"Sibling","style":"polyfrost","mode":"light"}""").resolve().toPolyThemeData() as UITheme
+        host.siblings[PolyfrostedDark to true] = light
+        for (opaque in listOf(false, true)) {
+            val variant = variantOf(PolyfrostedDark, dark = false, keepAccent = false, opaque = opaque, accent = Color.Red)
+            assertEquals(true, variant.explicitLightMode)
+            assertTrue(PolyTheme.custom(variant, "sibling-text", "Sibling text") { textColor = Color.White }.isLight)
+        }
     }
 
     @Test

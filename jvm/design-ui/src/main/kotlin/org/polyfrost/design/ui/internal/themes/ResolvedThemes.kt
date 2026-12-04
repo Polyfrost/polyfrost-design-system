@@ -29,6 +29,8 @@ import org.polyfrost.design.ui.theme.UiStatusColors
 import org.polyfrost.design.ui.theme.UiStatusPalette
 import org.polyfrost.design.ui.theme.UiTextColors
 import org.polyfrost.design.ui.theme.UiTheme
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 internal object ResolvedThemes {
     private fun baseOf(theme: ResolvedTheme): UITheme {
@@ -42,7 +44,8 @@ internal object ResolvedThemes {
 
     fun polyThemeData(theme: ResolvedTheme): PolyThemeData {
         val base = baseOf(theme)
-        val id = "custom-theme-${theme.id}"
+        val group = "custom-theme-${theme.id}"
+        val id = "$group#${fingerprint(theme)}"
         val scale = theme.radiusScale
         fun color(token: String) = Color(theme.color(token))
         fun rounded(radius: Dp) = RoundedCornerShape(radius * scale)
@@ -72,13 +75,27 @@ internal object ResolvedThemes {
         UITheme.copyExtras(base.previewImage, id)
         shaped.withShapes(rounded(4.dp), rounded(8.dp))
         if (theme.style == ThemeStyle.Glass && !theme.translucent) shaped.withoutGlassEffects()
-        clearPalette(id)
-        shaped.withPalette(PaletteInfo(id, theme.name, listOf(PaletteAccentOption(theme.name, color("accent.solid"))), 0))
+        shaped.withSemanticColors(
+            UISemanticColors(
+                error = color("status.danger.solid"),
+                onError = color("status.danger.on-solid"),
+                warning = color("status.warning.solid"),
+                success = color("status.success.solid"),
+                onSuccess = color("status.success.on-solid"),
+                info = color("status.info.solid"),
+                scrim = color("scrim"),
+                focusRing = color("accent.ring"),
+                status = statusPalette(theme),
+                states = stateColors(theme),
+                ringWidth = theme.ringWidth.dp,
+            ),
+        )
+        shaped.withPalette(PaletteInfo(group, theme.name, listOf(PaletteAccentOption(theme.name, color("accent.solid"))), 0))
         val page = color("bg.page").copy(alpha = 1f)
-        return shaped.withControlTrackColor(lerp(color("text.primary"), page, 0.5f)).withLightMode(theme.scheme == Scheme.Light)
+        return shaped.withControlTrackColor(lerp(color("text.primary"), page, 0.5f)).withExplicitLightMode(theme.scheme == Scheme.Light)
     }
 
-    fun uiTheme(theme: ResolvedTheme, fonts: LoadedFonts = LoadedFonts.None): UiTheme {
+    private fun statusPalette(theme: ResolvedTheme): UiStatusPalette {
         fun color(token: String) = Color(theme.color(token))
         fun status(name: String) = UiStatusColors(
             color("status.$name.solid"),
@@ -87,6 +104,21 @@ internal object ResolvedThemes {
             color("status.$name.subtle"),
             color("status.$name.border"),
         )
+        return UiStatusPalette(status("danger"), status("success"), status("warning"), status("info"))
+    }
+
+    private fun stateColors(theme: ResolvedTheme): UiStateColors {
+        fun color(token: String) = Color(theme.color(token))
+        return UiStateColors(
+            hover = color("state.hover"),
+            pressed = color("state.pressed"),
+            fillHover = color("state.fill-hover"),
+            fillPressed = color("state.fill-pressed"),
+        )
+    }
+
+    fun uiTheme(theme: ResolvedTheme, fonts: LoadedFonts = LoadedFonts.None): UiTheme {
+        fun color(token: String) = Color(theme.color(token))
         val tokens = Themes.of(
             theme.scheme,
             when (theme.style) {
@@ -126,13 +158,8 @@ internal object ResolvedThemes {
                 onSolid = color("accent.on-solid"),
                 ring = color("accent.ring"),
             ),
-            status = UiStatusPalette(status("danger"), status("success"), status("warning"), status("info")),
-            states = UiStateColors(
-                hover = color("state.hover"),
-                pressed = color("state.pressed"),
-                fillHover = color("state.fill-hover"),
-                fillPressed = color("state.fill-pressed"),
-            ),
+            status = statusPalette(theme),
+            states = stateColors(theme),
             scrim = color("scrim"),
             shadows = UiShadows(
                 enabled = tokens.shadowsEnabled,
@@ -147,6 +174,19 @@ internal object ResolvedThemes {
                 ?: if (theme.style == ThemeStyle.Pixel) MinecraftDark.fontFamily else PolyfrostedDark.fontFamily,
         )
     }
+
+    private fun fingerprint(theme: ResolvedTheme): String {
+        val text = buildString {
+            append(theme.id.length).append(':').append(theme.id).append(theme.name.length).append(':').append(theme.name)
+            append(theme.style).append('|').append(theme.scheme).append('|').append(theme.highContrast).append('|')
+            append(theme.translucent).append('|').append(theme.radiusScale)
+            for ((token, value) in theme.colors.entries.sortedBy { it.key }) append('|').append(token).append('=').append(value)
+        }
+        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8))
+        return digest.take(FINGERPRINT_BYTES).joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+    }
+
+    private const val FINGERPRINT_BYTES = 8
 
     private fun shadowLayer(layer: ShadowLayer): UiShadowLayer =
         UiShadowLayer(layer.offsetX.dp, layer.offsetY.dp, layer.blur.dp, layer.spread.dp, Color(layer.color))

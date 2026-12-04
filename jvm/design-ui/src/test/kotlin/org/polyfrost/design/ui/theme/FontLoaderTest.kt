@@ -1,24 +1,34 @@
-@file:OptIn(ExperimentalDesignUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, InternalDesignUiApi::class)
 
 package org.polyfrost.design.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.polyfrost.compose.render.FontManager
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.InternalDesignUiApi
+import org.polyfrost.design.ui.host.DesignUi
+import org.polyfrost.design.ui.host.PolyHost
 import org.polyfrost.design.ui.internal.fonts.FontLibrary
 import org.polyfrost.design.ui.internal.fonts.FontManagerRegistrar
 import org.polyfrost.design.ui.internal.fonts.FontSizing
 import org.polyfrost.design.ui.internal.fonts.SlotSizing
 import org.polyfrost.design.ui.internal.themes.MinecraftTypography
 import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.UITypography
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -27,6 +37,7 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.FileTime
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 class FontLoaderTest {
@@ -38,6 +49,8 @@ class FontLoaderTest {
     private val fontsFolder: Path get() = dir.resolve("fonts")
 
     private val themeFolder: Path get() = dir.resolve("theme")
+
+    private val unit = Density(1f)
 
     private fun copy(source: String, target: Path): Path {
         Files.createDirectories(target.parent)
@@ -138,7 +151,7 @@ class FontLoaderTest {
         Files.write(fontsFolder.resolve("Damaged.ttf"), bytes)
         copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("mc.otf"))
 
-        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins", fallback = listOf("Minecraft"))))
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Damaged", fallback = listOf("Minecraft"))))
 
         assertEquals("Minecraft", fonts.slots.getValue(FontSlot.Sans).familyName)
         assertEquals(listOf(FontProblemReason.Unreadable to "Damaged.ttf"), fonts.problems.map { it.reason to it.file })
@@ -150,7 +163,7 @@ class FontLoaderTest {
         copy("Poppins/Poppins-Regular.ttf", themeFolder.resolve("fonts/Poppins.woff"))
         val loader = FontLoader(fontsFolder)
 
-        val fonts = loader.load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins", files = listOf("fonts/Poppins.woff"))), themeFolder = themeFolder)
+        val fonts = loader.load(mapOf(FontSlot.Sans to FontSlotSpec("Webfont", files = listOf("fonts/Poppins.woff"))), themeFolder = themeFolder)
 
         assertNull(fonts.family(FontSlot.Sans))
         assertEquals(
@@ -165,7 +178,7 @@ class FontLoaderTest {
         copy("Poppins/Poppins-Regular.ttf", dir.resolve("escape.ttf"))
         Files.createDirectories(themeFolder)
 
-        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins", files = listOf("../escape.ttf"))), themeFolder = themeFolder)
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Escape", files = listOf("../escape.ttf"))), themeFolder = themeFolder)
 
         assertNull(fonts.family(FontSlot.Sans))
         assertEquals(FontProblemReason.OutsideFolder, fonts.problems.first().reason)
@@ -209,20 +222,55 @@ class FontLoaderTest {
         assertEquals(0.75f, small.slots.getValue(FontSlot.Sans).sizeAdjust)
         assertEquals(1f, FontSizing.adjust(Float.NaN))
         val typography = large.applyTo(PolyTheme.POLYFROSTED_DARK).typography
-        assertEquals(17.5.sp, FontSizing.apply(typography.body).fontSize)
-        assertEquals(22.5.sp, FontSizing.apply(typography.title).fontSize)
-        assertEquals(16.25.sp, FontSizing.apply(typography.body.copy(fontSize = 13.sp)).fontSize)
-        assertEquals(12.sp, FontSizing.apply(typography.mono).fontSize)
-        assertEquals(10.5.sp, FontSizing.apply(small.applyTo(PolyTheme.POLYFROSTED_DARK).typography.body).fontSize)
+        assertEquals(17.5.sp, FontSizing.apply(typography.body, unit).fontSize)
+        assertEquals(22.5.sp, FontSizing.apply(typography.title, unit).fontSize)
+        assertEquals(16.25.sp, FontSizing.apply(typography.body.copy(fontSize = 13.sp), unit).fontSize)
+        assertEquals(12.sp, FontSizing.apply(typography.mono, unit).fontSize)
+        assertEquals(10.5.sp, FontSizing.apply(small.applyTo(PolyTheme.POLYFROSTED_DARK).typography.body, unit).fontSize)
+    }
+
+    @Test
+    fun themeTypographyKeepsRawSizesAndPlainTextIsAdjustedOnce() {
+        poppinsInto(fontsFolder)
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins", sizeAdjust = 1.25f), FontSlot.Display to FontSlotSpec("Poppins", sizeAdjust = 1.25f)))
+        val typography = fonts.applyTo(PolyTheme.POLYFROSTED_DARK).typography
+
+        assertEquals(14.sp, typography.body.fontSize)
+        assertEquals(17.5.sp, typography.body.fontSized(unit).fontSize)
+        assertEquals(22.5.sp, typography.title.fontSized(unit).fontSize)
+        assertEquals(30.sp, typography.display.fontSized(unit).fontSize)
+        assertEquals(12.sp, typography.mono.fontSized(unit).fontSize)
+        assertEquals(17.5.sp, FontSizing.apply(typography.body, unit).fontSize)
+        assertEquals(17.5.sp, TextStyle(fontFamily = fonts.family(FontSlot.Sans), fontSize = 14.sp).fontSized(unit).fontSize)
+
+        val resolved = ThemeFile.parse("""{"format":1,"id":"sized","name":"Sized","style":"polyfrost","mode":"dark"}""").resolve()
+        val resolvedBody = resolved.toPolyThemeData(fonts).typography.body
+        assertEquals(14.sp, resolvedBody.fontSize)
+        assertEquals(17.5.sp, resolvedBody.fontSized(unit).fontSize)
+    }
+
+    @Test
+    fun literalSizeEqualToAnAdjustedSizeIsAdjustedOnce() {
+        poppinsInto(fontsFolder)
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins", sizeAdjust = 1.25f)))
+        val typography = fonts.applyTo(PolyTheme.POLYFROSTED_DARK).typography
+        val literal = TextStyle(fontFamily = fonts.family(FontSlot.Sans), fontSize = 17.5.sp)
+
+        assertEquals(21.875.sp, literal.fontSized(unit).fontSize)
+        assertEquals(21.875.sp, FontSizing.apply(literal, unit).fontSize)
+        assertEquals(21.875.sp, typography.body.copy(fontSize = 17.5.sp).fontSized(unit).fontSize)
+        assertEquals(17.5.sp, typography.body.copy(fontWeight = FontWeight.Bold).fontSized(unit).fontSize)
+        val builtIn = PolyTheme.POLYFROSTED_DARK.typography.body
+        assertSame(builtIn, builtIn.fontSized(unit))
     }
 
     @Test
     fun pixelSizeSnapsToWholeMultiples() {
         val sizing = SlotSizing(1f, 8f)
-        assertEquals(16f, sizing.size(13f))
-        assertEquals(8f, sizing.size(4f))
-        assertEquals(8f, sizing.size(1f))
-        assertEquals(24f, sizing.size(20f))
+        assertEquals(16f, sizing.size(13f, unit))
+        assertEquals(8f, sizing.size(4f, unit))
+        assertEquals(8f, sizing.size(1f, unit))
+        assertEquals(24f, sizing.size(20f, unit))
         assertNull(FontSizing.pixelSize(0f))
 
         copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
@@ -230,9 +278,122 @@ class FontLoaderTest {
         val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Pixel to FontSlotSpec("Minecraft", pixelSize = 8f)))
 
         val typography = fonts.applyTo(PolyTheme.MINECRAFT_DARK).typography
-        assertEquals(16.sp, FontSizing.apply(typography.body).fontSize)
-        assertEquals(8.sp, FontSizing.apply(typography.body.copy(fontSize = 4.sp)).fontSize)
+        assertEquals(16.sp, FontSizing.apply(typography.body, unit).fontSize)
+        assertEquals(8.sp, FontSizing.apply(typography.body.copy(fontSize = 4.sp), unit).fontSize)
         assertSame(PolyTheme.POLYFROSTED_DARK, fonts.applyTo(PolyTheme.POLYFROSTED_DARK))
+    }
+
+    @Test
+    fun pixelSizeSnapsTheRenderedPixelsAtEveryDensity() {
+        val sizing = SlotSizing(1f, 8f)
+        val adjusted = SlotSizing(1.25f, null)
+        val densities = listOf(Density(1f), Density(1.25f), Density(2f), Density(1f, 1.5f), Density(1.5f, 1.25f))
+        for (density in densities) {
+            for (size in listOf(1f, 4f, 13f, 14f, 20f, 33f)) {
+                val cells = with(density) { sizing.size(size, density).sp.toPx() } / 8f
+                assertEquals(cells.roundToInt().toFloat(), cells, 0.001f, "$size at $density")
+                assertTrue(cells > 0.999f, "$size at $density")
+            }
+            assertEquals(17.5f, adjusted.size(14f, density))
+        }
+        val scaled = Density(1.25f)
+        assertEquals(16f, with(scaled) { sizing.size(14f, scaled).sp.toPx() }, 0.001f)
+
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        copy("Minecraft/Minecraft-Bold.otf", fontsFolder.resolve("m2.otf"))
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Pixel to FontSlotSpec("Minecraft", pixelSize = 8f)))
+        val body = fonts.applyTo(PolyTheme.MINECRAFT_DARK).typography.body.copy(fontSize = 14.sp)
+        assertEquals(16f, with(scaled) { body.fontSized(scaled).fontSize.toPx() }, 0.001f)
+        assertEquals(16f, with(scaled) { FontSizing.apply(body, scaled).fontSize.toPx() }, 0.001f)
+        assertEquals(16.sp, body.fontSized(unit).fontSize)
+    }
+
+    @Test
+    fun pixelSizeSnapsTheFramebufferPixelsOnAScaledSurface() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Pixel to FontSlotSpec("Minecraft", pixelSize = 8f)))
+        val body = fonts.applyTo(PolyTheme.MINECRAFT_DARK).typography.body
+        val ratio = 1.25f
+        DesignUi.host = object : PolyHost {
+            override val surfaceRatio: Float get() = ratio
+        }
+        try {
+            assertEquals(24f, FontSizing.apply(body.copy(fontSize = 16.sp), unit).fontSize.value * ratio, 0.001f)
+            for (density in listOf(Density(1f), Density(1.25f), Density(2f), Density(1.5f, 1.25f))) {
+                for (size in listOf(1f, 4f, 13f, 14f, 16f, 20f, 33f)) {
+                    val framebuffer = with(density) { FontSizing.apply(body.copy(fontSize = size.sp), density).fontSize.toPx() } * ratio
+                    val cells = framebuffer / 8f
+                    assertEquals(cells.roundToInt().toFloat(), cells, 0.001f, "$size at $density")
+                    assertTrue(cells > 0.999f, "$size at $density")
+                }
+            }
+        } finally {
+            DesignUi.host = PolyHost.Default
+        }
+    }
+
+    @Test
+    fun textWithoutASizeIsSizedAtTheDefaultTextSize() {
+        poppinsInto(fontsFolder)
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        val fonts = FontLoader(fontsFolder).load(
+            mapOf(FontSlot.Sans to FontSlotSpec("Poppins", sizeAdjust = 1.25f), FontSlot.Pixel to FontSlotSpec("Minecraft", pixelSize = 8f)),
+        )
+
+        val bold = TextStyle(fontFamily = fonts.family(FontSlot.Sans), fontWeight = FontWeight.Bold)
+        assertEquals(17.5.sp, FontSizing.apply(bold, unit).fontSize)
+        assertEquals(17.5.sp, bold.fontSized(unit).fontSize)
+        assertEquals(16.sp, FontSizing.apply(TextStyle(fontFamily = fonts.family(FontSlot.Pixel)), unit).fontSize)
+    }
+
+    @Test
+    fun fontsKeepTheThemesOwnTypographySizes() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        copy("JetBrainsMono/JetBrainsMonoVariable.ttf", fontsFolder.resolve("mono.ttf"))
+        val base = PolyTheme.POLYFROSTED_DARK as UITheme
+        val family = base.typography.family
+        val plain = PolyTypography(family)
+        val custom = PolyTypography(
+            title = plain.title.copy(fontSize = 30.sp),
+            heading = plain.heading.copy(fontSize = 21.sp),
+            body = plain.body.copy(fontSize = 20.sp, fontWeight = FontWeight.Light, letterSpacing = 0.5.sp),
+            label = plain.label.copy(fontSize = 17.sp),
+            small = plain.small,
+            caption = plain.caption,
+            eyebrow = plain.eyebrow,
+            mono = plain.mono.copy(fontSize = 9.sp),
+            labelRegular = plain.label.copy(fontSize = 19.sp, fontWeight = FontWeight.Normal),
+        )
+        val theme = base.copy(typography = UITypography(family, custom))
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft"), FontSlot.Mono to FontSlotSpec("JetBrains Mono")))
+        val text = fonts.family(FontSlot.Sans)
+        val mono = fonts.family(FontSlot.Mono)
+
+        val typography = fonts.applyTo(theme).typography
+
+        val before = styles(custom)
+        val after = styles(typography)
+        val families = listOf(text, text, text, text, text, text, text, mono, text, text, text, text, text, text, text, text, text)
+        for (i in before.indices) assertEquals(before[i].copy(fontFamily = families[i]), after[i], "style $i")
+        assertEquals(20.sp, typography.body.fontSize)
+        assertEquals(FontWeight.Light, typography.body.fontWeight)
+        assertEquals(19.sp, typography.labelRegular.fontSize)
+        assertEquals(9.sp, typography.mono.fontSize)
+    }
+
+    @Test
+    fun fontsKeepTheThemesExplicitMode() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft")))
+        for (mode in listOf("dark", "light")) {
+            val resolved = ThemeFile.parse("""{"format":1,"id":"moded","name":"Moded","style":"polyfrost","mode":"$mode"}""").resolve()
+            val plain = resolved.toPolyThemeData() as UITheme
+            val themed = resolved.toPolyThemeData(fonts) as UITheme
+            assertNotSame(plain.typography.family, themed.typography.family)
+            assertEquals(plain.explicitLightMode, themed.explicitLightMode, mode)
+            val flipped = if (plain.isLight) Color.White else Color(0xFF202020)
+            assertEquals(plain.isLight, PolyTheme.custom(themed, "moded-text", "Moded text") { textColor = flipped }.isLight, mode)
+        }
     }
 
     @Test
@@ -285,7 +446,87 @@ class FontLoaderTest {
         assertTrue(minecraft.pixelFont)
         assertFalse((PolyTheme.POLYFROSTED_DARK as UITheme).pixelFont)
         assertTrue((display.applyTo(minecraft) as UITheme).pixelFont)
-        assertFalse((pixel.applyTo(minecraft) as UITheme).pixelFont)
+        assertTrue((pixel.applyTo(minecraft) as UITheme).pixelFont)
+    }
+
+    @Test
+    fun applyingFontsTwiceKeepsThePixelSlot() {
+        poppinsInto(fontsFolder)
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Poppins"), FontSlot.Pixel to FontSlotSpec("Minecraft")))
+        val pixel = fonts.family(FontSlot.Pixel)
+
+        val once = fonts.applyTo(PolyTheme.MINECRAFT_DARK) as UITheme
+        val twice = fonts.applyTo(once) as UITheme
+
+        assertSame(pixel, once.fontFamily)
+        assertTrue(once.pixelFont)
+        assertSame(pixel, twice.fontFamily)
+        assertTrue(twice.pixelFont)
+        assertEquals(styles(once.typography), styles(twice.typography))
+    }
+
+    @Test
+    fun sizeAdjustDoesNotRegisterTheFileAgain() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        val registered = ArrayList<String>()
+        val library = FontLibrary { key, bytes, pixel ->
+            registered += key
+            FontManagerRegistrar.register(key, bytes, pixel)
+        }
+        val loader = FontLoader(fontsFolder, emptyList(), library)
+
+        val adjusts = listOf(0.8f, 0.9f, 1.1f, 1.2f, 0.9f, 0.9f)
+        val loads = adjusts.map { loader.load(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft", sizeAdjust = it))) }
+
+        assertEquals(1, registered.size)
+        assertSame(loads[4].family(FontSlot.Sans), loads[5].family(FontSlot.Sans))
+        val body = PolyTypography(FontFamily.Default).body
+        val sizes = loads.map { FontSizing.apply(body.copy(fontFamily = it.family(FontSlot.Sans)), unit).fontSize }
+        assertEquals(adjusts.map { (body.fontSize.value * it).sp }, sizes)
+    }
+
+    @Test
+    fun pixelSlotIsPixelAlignedWithoutAPixelSize() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        poppinsInto(fontsFolder)
+        val aligned = HashMap<String, Boolean>()
+        val library = FontLibrary { key, bytes, pixel ->
+            aligned[key] = pixel
+            FontManagerRegistrar.register(key, bytes, pixel)
+        }
+
+        val fonts = FontLoader(fontsFolder, emptyList(), library)
+            .load(mapOf(FontSlot.Pixel to FontSlotSpec("Minecraft"), FontSlot.Sans to FontSlotSpec("Poppins")))
+
+        assertEquals(null, fonts.slots.getValue(FontSlot.Pixel).pixelSize)
+        assertEquals(listOf(true), aligned.filterKeys { it.contains("m1.otf") }.values.toList())
+        assertEquals(setOf(false), aligned.filterKeys { !it.contains("m1.otf") }.values.toSet())
+    }
+
+    @Test
+    fun oneBrokenSlotKeepsTheOtherSlotsAndProblems() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("m1.otf"))
+        poppinsInto(fontsFolder)
+        val library = FontLibrary { key, bytes, pixel ->
+            check(!key.contains("m1.otf"))
+            FontManagerRegistrar.register(key, bytes, pixel)
+        }
+
+        val fonts = FontLoader(fontsFolder, emptyList(), library).load(
+            mapOf(
+                FontSlot.Pixel to FontSlotSpec("Minecraft"),
+                FontSlot.Sans to FontSlotSpec("Poppins"),
+                FontSlot.Mono to FontSlotSpec("Missing Mono"),
+            ),
+        )
+
+        assertEquals("Poppins", fonts.slots.getValue(FontSlot.Sans).familyName)
+        assertNull(fonts.family(FontSlot.Pixel))
+        assertEquals(
+            listOf(FontSlot.Mono to FontProblemReason.FamilyNotFound, FontSlot.Pixel to FontProblemReason.Unreadable),
+            fonts.problems.map { it.slot to it.reason }.sortedBy { it.first.ordinal },
+        )
     }
 
     @Test
@@ -295,7 +536,7 @@ class FontLoaderTest {
             assertSame(theme, LoadedFonts.None.applyTo(theme), theme.name)
             assertSame(theme, missing.applyTo(theme), theme.name)
             assertEquals(styles(PolyTypography(theme.fontFamily)), styles(theme.typography), theme.name)
-            for (style in styles(theme.typography)) assertSame(style, FontSizing.apply(style), theme.name)
+            for (style in styles(theme.typography)) assertSame(style, FontSizing.apply(style, unit), theme.name)
         }
 
         val resolved = ThemeFile.parse("""{"format":1,"id":"plain","name":"Plain","style":"polyfrost","mode":"dark"}""").resolve()
@@ -338,5 +579,75 @@ class FontLoaderTest {
         Files.setLastModifiedTime(touched, FileTime.fromMillis(Files.getLastModifiedTime(touched).toMillis() + 60_000))
         loader.load(spec)
         assertEquals(9, registered.size)
+    }
+
+    @Test
+    fun displayFontCoversTitlesAndHeadings() {
+        poppinsInto(fontsFolder)
+        val resolved = ThemeFile.parse("""{"format":1,"id":"headings","name":"Headings","style":"polyfrost","mode":"dark"}""").resolve()
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Display to FontSlotSpec("Poppins")))
+        val display = fonts.family(FontSlot.Display)
+
+        val typography = resolved.toPolyThemeData(fonts).typography
+
+        assertNotNull(display)
+        assertEquals(display, typography.title.fontFamily)
+        assertEquals(display, typography.heading.fontFamily)
+        assertEquals(display, typography.headingMedium.fontFamily)
+        assertEquals(resolved.toPolyThemeData().typography.body, typography.body)
+    }
+
+    @Test
+    fun listedFacesCanBeRegisteredByKey() {
+        copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("listed.otf"))
+        val registered = ArrayList<String>()
+        val library = FontLibrary { key, bytes, pixel ->
+            registered += key
+            FontManagerRegistrar.register(key, bytes, pixel)
+        }
+        val loader = FontLoader(fontsFolder, emptyList(), library)
+        val face = loader.families().single().faces.single()
+        assertEquals(emptyList<String>(), registered)
+
+        assertTrue(loader.register(face))
+        assertTrue(loader.register(face))
+
+        assertEquals(listOf(face.key), registered)
+        assertNotNull(FontManager.fontData(face.key))
+    }
+
+    @Test
+    fun changedRefusedOrMissingFacesAreNotRegistered() {
+        val file = copy("Minecraft/Minecraft-Regular.otf", fontsFolder.resolve("listed.otf"))
+        val refused = FontLoader(fontsFolder, emptyList(), FontLibrary { _, _, _ -> false })
+        assertFalse(refused.register(refused.families().single().faces.single()))
+
+        val loader = FontLoader(fontsFolder, emptyList(), FontLibrary { _, _, _ -> true })
+        val face = loader.families().single().faces.single()
+        Files.setLastModifiedTime(file, FileTime.fromMillis(Files.getLastModifiedTime(file).toMillis() + 60_000))
+        assertFalse(loader.register(face))
+
+        Files.delete(file)
+        assertFalse(loader.register(face))
+    }
+
+    @Test
+    fun bundledFamiliesAreFoundByNameWithoutChangingBuiltInThemes() {
+        val fonts = FontLoader(fontsFolder).load(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft", sizeAdjust = 1.25f), FontSlot.Display to FontSlotSpec("poppins")))
+        val sans = fonts.slots.getValue(FontSlot.Sans)
+        val display = fonts.slots.getValue(FontSlot.Display)
+
+        assertEquals(emptyList<String?>(), fonts.problems.map { it.family })
+        assertEquals("Minecraft", sans.familyName)
+        assertEquals(FontSource.Bundled, sans.source)
+        assertEquals(MinecraftTypography.family, sans.family)
+        assertNotSame(MinecraftTypography.family, sans.family)
+        assertEquals("Poppins", display.familyName)
+        assertEquals((PolyTheme.POLYFROSTED_DARK as UITheme).typography.family, display.family)
+        assertEquals(17.5.sp, fonts.applyTo(PolyTheme.POLYFROSTED_DARK).typography.body.fontSized(unit).fontSize)
+        for (theme in PolyTheme.builtIn()) {
+            assertSame(theme, LoadedFonts.None.applyTo(theme), theme.name)
+            for (style in styles(theme.typography)) assertSame(style, FontSizing.apply(style, unit), theme.name)
+        }
     }
 }

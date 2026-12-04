@@ -14,6 +14,11 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.host.FocusRingDefaults
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.Radii
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.isCustom
+import org.polyfrost.design.ui.internal.themes.resolvedRingWidth
+import org.polyfrost.design.ui.internal.themes.resolvedStates
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 
 private val FILL_HOVER_ALPHA = 0.12f
 private val FILL_PRESSED_ALPHA = 0.2f
@@ -87,15 +92,15 @@ private fun adapt(theme: PolyThemeData, contrast: UiContrast, accent: Color): Ui
         accent = UiAccent(
             solid = accent,
             onSolid = theme.accentTextColor,
-            ring = if (high && theme.style != ThemeStyle.Pixel) highContrastRing else theme.focusRingColor,
+            ring = if (high && theme.style != ThemeStyle.Pixel && !(theme is UITheme && theme.isCustom) && theme.resolvedRingWidth == null) highContrastRing else theme.focusRingColor,
         ),
-        status = UiStatusPalette(
+        status = theme.resolvedStatus ?: UiStatusPalette(
             danger = statusColors(theme.error, theme.onError, light),
             success = statusColors(theme.success, theme.onSuccess, light),
             warning = statusColors(theme.warning, readableOn(theme.warning), light),
             info = statusColors(theme.info, readableOn(theme.info), light),
         ),
-        states = UiStateColors(
+        states = theme.resolvedStates ?: UiStateColors(
             hover = theme.textColor.copy(alpha = theme.hoverOverlayAlpha),
             pressed = theme.textColor.copy(alpha = theme.pressedOverlayAlpha),
             fillHover = Color.Black.copy(alpha = FILL_HOVER_ALPHA),
@@ -109,10 +114,16 @@ private fun adapt(theme: PolyThemeData, contrast: UiContrast, accent: Color): Ui
             dropdown = listOf(shadowLayer(theme.shadowColor, light, 4f, 8f, 0.12f), shadowLayer(theme.shadowColor, light, 12f, 28f, 0.16f)),
             dialog = listOf(shadowLayer(theme.shadowColor, light, 8f, 16f, 0.14f), shadowLayer(theme.shadowColor, light, 24f, 56f, 0.22f)),
         ),
-        ringWidth = if (high) FocusRingDefaults.HighContrastWidth else FocusRingDefaults.Width,
+        ringWidth = ringWidth(theme.resolvedRingWidth, high),
         radiusScale = theme.radiusScale(),
         fontFamily = theme.fontFamily,
     )
+}
+
+private fun ringWidth(resolved: Dp?, high: Boolean): Dp = when {
+    resolved == null -> if (high) FocusRingDefaults.HighContrastWidth else FocusRingDefaults.Width
+    high -> maxOf(resolved, FocusRingDefaults.HighContrastWidth)
+    else -> resolved
 }
 
 private fun statusColors(tone: Color, onTone: Color, light: Boolean): UiStatusColors = UiStatusColors(

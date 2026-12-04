@@ -145,14 +145,19 @@ internal object ThemeSpec {
         val mode = file.scheme
         val base = baseOf(style, mode, rules)
         val baseColors = colorsOf(base)
-        val env = RuleEnv(strings(json, "seeds"), baseColors, LinkedHashMap(baseColors), mode, style, rules)
-        env.apply(rules.rules)
         val scale = rules.glass
         val glassStyle = style in scale.styles
+        val rgbSeeds = if (glassStyle) scale.baseAlpha.map { it.first }.toSet() else emptySet()
+        val env = RuleEnv(strings(json, "seeds"), baseColors, LinkedHashMap(baseColors), mode, style, rules, rgbSeeds)
+        env.apply(rules.rules)
         if (glassStyle) {
             for ((seed, keys) in scale.baseAlpha) {
-                if (env.seeds[seed]?.length != 7) continue
-                for (key in keys) env.tokens[key] = env.tokens.getValue(key).substring(0, 7) + baseColors.getValue(key).drop(7)
+                val value = env.seeds[seed] ?: continue
+                for (key in keys) {
+                    val color = parseHex(env.tokens.getValue(key))
+                    val alpha = parseHex(if (value.length == 9) value else baseColors.getValue(key)).a
+                    env.tokens[key] = toHex8(Rgba(color.r, color.g, color.b, alpha))
+                }
             }
         }
         for ((key, value) in strings(json, "tokens")) env.tokens[key] = normalizeHex(value)
@@ -210,6 +215,7 @@ internal object ThemeSpec {
         for (s in STATUSES) {
             list += Triple("status.$s.text", "status.$s.subtle", text)
             list += Triple("status.$s.on-solid", "status.$s.solid", text)
+            list += Triple("status.$s.on-solid", "status.$s.solid+fill-hover", 4.5)
             list += Triple("status.$s.on-solid", "status.$s.solid+fill-pressed", 4.5)
         }
         list += Triple("accent.on-solid", "accent.solid", text)
@@ -239,7 +245,7 @@ internal object ThemeSpec {
             val page = composite(floor(colors, "bg.page", window), back)
             fun on(key: String) = toHex(composite(parseHex(colors.getValue(key)), page))
             mapOf(
-                "bg.well" to toHex(page),
+                "bg.well" to toHex(composite(floor(colors, "bg.well", window), back)),
                 "bg.page" to toHex(page),
                 "bg.chrome" to toHex(composite(floor(colors, "bg.chrome", sidebar), page)),
                 "bg.surface" to on("bg.surface"),
@@ -249,21 +255,22 @@ internal object ThemeSpec {
         }
     }
 
-    private fun background(colors: Map<String, String>, key: String, surfaces: Map<String, String>): String {
-        surfaces[key]?.let { return it }
+    private fun backgrounds(colors: Map<String, String>, key: String, surfaces: Map<String, String>): List<String> {
+        surfaces[key]?.let { return listOf(it) }
         val base = key.substringBefore('+')
         val overlay = if ('+' in key) key.substringAfter('+') else null
-        val under = if (key.endsWith(".subtle")) parseHex(surfaces.getValue("bg.surface")) else parseHex("#000000")
-        var color = parseHex(colors.getValue(base))
-        if (color.a < 1) color = composite(color, under)
-        if (overlay != null) color = composite(parseHex(colors.getValue("state.$overlay")), color)
-        return toHex(color)
+        val color = parseHex(colors.getValue(base))
+        val unders = if (key.endsWith(".subtle")) listOf("bg.surface") else BACKGROUNDS
+        val fills = if (color.a < 1) unders.map { composite(color, parseHex(surfaces.getValue(it))) } else listOf(color)
+        return fills.map { fill -> toHex(if (overlay != null) composite(parseHex(colors.getValue("state.$overlay")), fill) else fill) }
     }
 
     private fun checks(colors: Map<String, String>, mode: Scheme, high: Boolean, translucent: Boolean): List<Check> {
         val worlds = backdrops(colors, mode, translucent)
         return pairs(high).map { (fg, bg, minimum) ->
-            val ratio = worlds.minOf { surfaces -> contrast(parseHex(colors.getValue(fg)), parseHex(background(colors, bg, surfaces))) }
+            val ratio = worlds.minOf { surfaces ->
+                backgrounds(colors, bg, surfaces).minOf { contrast(parseHex(colors.getValue(fg)), parseHex(it)) }
+            }
             Check(fg, bg, ratio, minimum)
         }
     }

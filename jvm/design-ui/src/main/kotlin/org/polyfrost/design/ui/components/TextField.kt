@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +59,7 @@ import org.polyfrost.design.ui.a11y.a11yField
 import org.polyfrost.design.ui.host.DesignUi
 import org.polyfrost.design.ui.host.PolyHost
 import org.polyfrost.design.ui.internal.fonts.FontSizing
+import org.polyfrost.design.ui.internal.themes.surfaceRatio
 import org.polyfrost.design.ui.theme.PolyTheme
 
 @ExperimentalDesignUiApi
@@ -332,7 +334,8 @@ private fun spokenLabel(label: String?, value: String, masked: Boolean): String 
 @Composable
 private fun rememberFieldStyle(fontSize: TextUnit): TextStyle {
     val theme = PolyTheme.current
-    return remember(theme, fontSize) { FontSizing.apply(TextStyle(color = theme.textColor, fontSize = fontSize, fontFamily = theme.fontFamily)) }
+    val density = LocalDensity.current
+    return remember(theme, fontSize, density, surfaceRatio()) { FontSizing.apply(TextStyle(color = theme.textColor, fontSize = fontSize, fontFamily = theme.fontFamily), density) }
 }
 
 @Composable

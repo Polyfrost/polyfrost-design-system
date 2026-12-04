@@ -1,8 +1,11 @@
 package org.polyfrost.design.ui.theme
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.internal.fonts.FontLibrary
+import org.polyfrost.design.ui.internal.fonts.FontSizing
 import org.polyfrost.design.ui.internal.fonts.FontTheming
 import java.nio.file.Path
 
@@ -29,6 +32,36 @@ public class FontLoader internal constructor(
     } catch (_: RuntimeException) {
         emptyList()
     }
+
+    public fun register(face: FontFace): Boolean = try {
+        library.register(face)
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    public fun install(file: Path): FontInstall = try {
+        library.install(file, fontsFolder)
+    } catch (_: RuntimeException) {
+        FontInstall.Failed(FontProblemReason.Unreadable, FontProblemReason.Unreadable.message(file.fileName?.toString() ?: file.toString(), null))
+    }
+}
+
+@ExperimentalDesignUiApi
+public fun TextStyle.fontSized(density: Density): TextStyle = FontSizing.apply(this, density)
+
+@ExperimentalDesignUiApi
+public sealed class FontInstall {
+    @ExperimentalDesignUiApi
+    public class Installed internal constructor(
+        public val file: Path,
+        public val family: String,
+    ) : FontInstall()
+
+    @ExperimentalDesignUiApi
+    public class Failed internal constructor(
+        public val reason: FontProblemReason,
+        public val message: String,
+    ) : FontInstall()
 }
 
 @ExperimentalDesignUiApi
@@ -54,6 +87,8 @@ public enum class FontSource {
     FontsFolder,
 
     SystemFonts,
+
+    Bundled,
 }
 
 @ExperimentalDesignUiApi
@@ -76,6 +111,7 @@ public class FontFace internal constructor(
     public val weight: Int,
     public val italic: Boolean,
     public val weights: IntRange?,
+    public val key: String,
 )
 
 @ExperimentalDesignUiApi
@@ -97,6 +133,19 @@ public enum class FontProblemReason {
     Unreadable,
 
     FamilyNotFound,
+
+    CannotSave,
+}
+
+@ExperimentalDesignUiApi
+internal fun FontProblemReason.message(file: String?, family: String?): String = when (this) {
+    FontProblemReason.UnsupportedType -> "$file isn't a TTF, OTF or TTC font."
+    FontProblemReason.Missing -> "Can't find $file."
+    FontProblemReason.OutsideFolder -> "$file points outside its folder."
+    FontProblemReason.TooLarge -> "$file is over 10 MB."
+    FontProblemReason.Unreadable -> "$file isn't a working font."
+    FontProblemReason.FamilyNotFound -> "Can't find the font $family."
+    FontProblemReason.CannotSave -> if (file == null) "There's no fonts folder." else "Can't save $file to the fonts folder."
 }
 
 @ExperimentalDesignUiApi
@@ -107,14 +156,7 @@ public class FontProblem internal constructor(
     public val file: String?,
 ) {
     public val message: String
-        get() = when (reason) {
-            FontProblemReason.UnsupportedType -> "$file isn't a TTF or OTF font."
-            FontProblemReason.Missing -> "Can't find $file."
-            FontProblemReason.OutsideFolder -> "$file points outside its folder."
-            FontProblemReason.TooLarge -> "$file is over 10 MB."
-            FontProblemReason.Unreadable -> "$file isn't a working font."
-            FontProblemReason.FamilyNotFound -> "Can't find the font $family."
-        }
+        get() = reason.message(file, family)
 
     override fun toString(): String = "${slot.id}: $message"
 }

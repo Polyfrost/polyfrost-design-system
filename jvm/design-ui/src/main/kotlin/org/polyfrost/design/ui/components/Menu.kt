@@ -82,6 +82,7 @@ import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.a11y.focusRing
 import org.polyfrost.design.ui.a11y.isKeyboardMode
 import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.concentric
 
@@ -127,7 +128,7 @@ public object MenuDefaults {
     public fun contentColor(style: ControlStyle): Color {
         val theme = PolyTheme.current
         return when (style) {
-            ControlStyle.Danger, ControlStyle.DangerFilled -> theme.error
+            ControlStyle.Danger, ControlStyle.DangerFilled -> theme.resolvedStatus?.danger?.text ?: theme.error
             else -> theme.textColor
         }
     }

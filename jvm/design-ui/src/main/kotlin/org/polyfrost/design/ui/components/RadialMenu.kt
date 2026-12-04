@@ -80,6 +80,7 @@ import org.polyfrost.design.ui.a11y.Announce
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.a11y.a11y
 import org.polyfrost.design.ui.host.DesignUi
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.PolyThemeData
 import org.polyfrost.design.ui.theme.ThemeStyle
@@ -144,7 +145,7 @@ public object RadialMenuDefaults {
     public val glass: Boolean
         @Composable get() {
             val host = DesignUi.current
-            return PolyTheme.current.style == ThemeStyle.Glass && runCatching { host.supportsBackdropGlass }.getOrDefault(false)
+            return LocalTheme.current.isPolyGlass && runCatching { host.supportsBackdropGlass }.getOrDefault(false)
         }
 
     public fun hint(input: RadialMenuInput): String = when (input) {

@@ -4,6 +4,7 @@ package org.polyfrost.design.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,14 +38,53 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.internal.themes.resolvedStates
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.PolyThemeData
 import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.design.ui.theme.contrastAgainst
 
-internal fun buttonIndication(style: ControlStyle, glass: Boolean = true): ControlIndication? = when (style) {
+internal fun buttonIndication(style: ControlStyle, glass: Boolean = true, stateOverlay: Boolean = false): ControlIndication? = when (style) {
     ControlStyle.Ghost -> ControlDefaults.Underlay
     ControlStyle.Tinted, ControlStyle.Glass, ControlStyle.Footer -> ControlDefaults.PressOnly
-    ControlStyle.Primary, ControlStyle.Secondary, ControlStyle.Danger, ControlStyle.DangerFilled -> if (glass) null else ControlDefaults.Underlay
+    ControlStyle.Primary, ControlStyle.DangerFilled -> if (glass || stateOverlay) null else ControlDefaults.Underlay
+    ControlStyle.Secondary, ControlStyle.Danger -> if (glass) null else ControlDefaults.Underlay
+}
+
+internal class ButtonFrameColors(val fill: Color, val accentAlpha: Float, val overlay: Color?)
+
+internal fun solidStateOverlay(theme: PolyThemeData, lit: Boolean, pressed: Boolean): Color? {
+    val states = theme.resolvedStates ?: return null
+    return when {
+        pressed -> states.fillPressed
+        lit -> states.fillHover
+        else -> states.fillHover.copy(alpha = 0f)
+    }
+}
+
+internal fun usesStateOverlay(theme: PolyThemeData, style: ControlStyle): Boolean =
+    (style == ControlStyle.Primary || style == ControlStyle.DangerFilled) && solidStateOverlay(theme, false, false) != null
+
+internal fun buttonFrameColors(
+    theme: PolyThemeData,
+    style: ControlStyle,
+    accent: Color,
+    danger: Color,
+    lit: Boolean,
+    pressed: Boolean,
+): ButtonFrameColors {
+    val overlay = if (style == ControlStyle.Primary || style == ControlStyle.DangerFilled) solidStateOverlay(theme, lit, pressed) else null
+    val solid = if (lit && overlay == null) ButtonDefaults.FILLED_HOVER_ALPHA else 1f
+    val fill = when (style) {
+        ControlStyle.Primary, ControlStyle.Ghost -> Color.Transparent
+        ControlStyle.DangerFilled -> danger.copy(alpha = solid)
+        ControlStyle.Danger -> danger.copy(alpha = if (lit) ButtonDefaults.DANGER_HOVER_ALPHA else ButtonDefaults.DANGER_REST_ALPHA)
+        ControlStyle.Secondary -> theme.componentBackground
+        ControlStyle.Tinted -> accent.copy(alpha = if (lit) ButtonDefaults.TINT_HOVER_ALPHA else ButtonDefaults.TINT_REST_ALPHA)
+        ControlStyle.Glass -> theme.componentBackground.copy(alpha = if (lit) ButtonDefaults.GLASS_HOVER_FILL_ALPHA else ButtonDefaults.GLASS_FILL_ALPHA)
+        ControlStyle.Footer -> theme.chipBackground
+    }
+    return ButtonFrameColors(fill, if (style == ControlStyle.Primary) solid else 0f, overlay)
 }
 
 @ExperimentalDesignUiApi
@@ -137,19 +177,10 @@ internal fun Modifier.buttonFrame(
     val accentColor = PolyTheme.accent
     val danger = if (dangerColor.isSpecified) dangerColor else theme.error
     val hovered by source.collectIsHoveredAsState()
+    val pressed by source.collectIsPressedAsState()
     val lit = enabled && (hovered || active)
-    val fill by Motion.animateColorAsState(
-        when (style) {
-            ControlStyle.Primary, ControlStyle.Ghost -> Color.Transparent
-            ControlStyle.DangerFilled -> danger.copy(alpha = if (lit) ButtonDefaults.FILLED_HOVER_ALPHA else 1f)
-            ControlStyle.Danger -> danger.copy(alpha = if (lit) ButtonDefaults.DANGER_HOVER_ALPHA else ButtonDefaults.DANGER_REST_ALPHA)
-            ControlStyle.Secondary -> theme.componentBackground
-            ControlStyle.Tinted -> accentColor.copy(alpha = if (lit) ButtonDefaults.TINT_HOVER_ALPHA else ButtonDefaults.TINT_REST_ALPHA)
-            ControlStyle.Glass -> theme.componentBackground.copy(alpha = if (lit) ButtonDefaults.GLASS_HOVER_FILL_ALPHA else ButtonDefaults.GLASS_FILL_ALPHA)
-            ControlStyle.Footer -> theme.chipBackground
-        },
-        label = "buttonFill",
-    )
+    val colors = buttonFrameColors(theme, style, accentColor, danger, lit, enabled && pressed)
+    val fill by Motion.animateColorAsState(colors.fill, label = "buttonFill")
     val border by Motion.animateColorAsState(
         when (style) {
             ControlStyle.Secondary -> if (lit) theme.textColorSecondary else theme.borderColor
@@ -158,18 +189,12 @@ internal fun Modifier.buttonFrame(
         },
         label = "buttonBorder",
     )
-    val accent by Motion.animateFloatAsState(
-        when {
-            style != ControlStyle.Primary -> 0f
-            lit -> ButtonDefaults.FILLED_HOVER_ALPHA
-            else -> 1f
-        },
-        label = "buttonAccent",
-    )
+    val accent by Motion.animateFloatAsState(colors.accentAlpha, label = "buttonAccent")
+    val overlay by Motion.animateColorAsState(colors.overlay ?: Color.Transparent, label = "buttonOverlay")
     val framed = glass && style != ControlStyle.Ghost && style != ControlStyle.Footer
     val frame = this
         .graphicsLayer { alpha = if (enabled) 1f else theme.disabledAlpha }
-        .glassFrame(shape, { fill }, { border }, { accent }, hover = enabled && framed, glass = framed)
+        .glassFrame(shape, { fill }, { border }, { accent }, hover = enabled && framed, glass = framed, overlay = if (colors.overlay != null) ({ overlay }) else null)
     return when (style) {
         ControlStyle.Glass -> frame.overMediaEdge(shape, theme.style == ThemeStyle.Pixel)
         ControlStyle.Footer -> frame.footerEdge(lit)
@@ -238,7 +263,7 @@ private fun TextButtonContent(
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val metrics = ControlDefaults.metrics(size)
-    val recipe = buttonIndication(style, glass)
+    val recipe = buttonIndication(style, glass, usesStateOverlay(PolyTheme.current, style))
     val content = buttonContentColor(style, dangerColor)
     val frame = modifier
         .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)

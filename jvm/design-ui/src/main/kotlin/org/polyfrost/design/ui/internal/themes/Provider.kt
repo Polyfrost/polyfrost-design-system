@@ -90,7 +90,7 @@ private val UITheme.isMinecraft get() = isMinecraftStyle || pixelFont
 
 private fun scrollbarStyle(theme: UITheme) = themedScrollbarStyle(theme.textColorSecondary, theme.scrollBarShape)
 
-private fun surfaceRatio(): Float = runCatching { DesignUi.host.surfaceRatio }.getOrNull()?.takeIf { it > 0f } ?: 1f
+internal fun surfaceRatio(): Float = runCatching { DesignUi.host.surfaceRatio }.getOrNull()?.takeIf { it > 0f } ?: 1f
 
 @Composable
 private fun gridAnchorPx(scale: Float, anchorSp: Float = GRID_ANCHOR_SP): Float {

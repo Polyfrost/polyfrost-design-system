@@ -1,5 +1,6 @@
 package org.polyfrost.design.ui.internal.fonts
 
+import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -30,6 +31,7 @@ internal object FontFileReader {
     private const val OS2_BYTES = 64
     private const val HEAD_BYTES = 54
     private const val DEFAULT_WEIGHT = 400
+    private val MAC_ROMAN: Charset = if (Charset.isSupported("x-MacRoman")) Charset.forName("x-MacRoman") else StandardCharsets.ISO_8859_1
     private val SFNT_TAGS = setOf("\u0000\u0001\u0000\u0000", "OTTO", "true")
 
     fun parse(reader: ByteReader): FaceInfo? = try {
@@ -99,7 +101,7 @@ internal object FontFileReader {
             val length = u16(table, record + 8)
             val at = strings + u16(table, record + 10)
             if (at + length > table.size) continue
-            val charset = if (platform == 1) StandardCharsets.ISO_8859_1 else StandardCharsets.UTF_16BE
+            val charset = if (platform == 1) MAC_ROMAN else StandardCharsets.UTF_16BE
             val text = String(table, at, length, charset).trim()
             if (text.isNotEmpty()) best[nameId] = rank to text
         }

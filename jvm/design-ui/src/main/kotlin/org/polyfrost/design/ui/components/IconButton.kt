@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.isSpecified
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.a11y.isKeyboardMode
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.PolyThemeData
 import org.polyfrost.design.ui.theme.ThemeStyle
 
 @ExperimentalDesignUiApi
@@ -186,12 +188,22 @@ public object IconButtonDefaults {
             accented -> theme.accentTextColor
             style == IconButtonStyle.Overlay -> theme.onMedia
             style == IconButtonStyle.Glass -> theme.textColor
-            hovered && danger -> if (dangerColor.isSpecified) dangerColor else theme.error
+            hovered && danger -> if (dangerColor.isSpecified) dangerColor else theme.resolvedStatus?.danger?.text ?: theme.error
             hovered -> theme.textColor
             restTint.isSpecified -> restTint
             else -> theme.textColorSecondary
         }
     }
+}
+
+internal fun accentedIconFrame(theme: PolyThemeData, danger: Boolean, error: Color, lit: Boolean, pressed: Boolean): ButtonFrameColors {
+    val overlay = solidStateOverlay(theme, lit, pressed)
+    val accentAlpha = when {
+        danger -> 0f
+        lit && overlay == null -> ButtonDefaults.FILLED_HOVER_ALPHA
+        else -> 1f
+    }
+    return ButtonFrameColors(if (danger) error else Color.Transparent, accentAlpha, overlay)
 }
 
 @Composable
@@ -230,10 +242,10 @@ internal fun IconButtonFrame(
     val ghost = style == IconButtonStyle.Ghost && !accented
     val error = if (dangerColor.isSpecified) dangerColor else theme.error
     val dangerFill = error.copy(alpha = IconButtonDefaults.DANGER_HOVER_ALPHA)
+    val solid = accentedIconFrame(theme, danger, error, lit, enabled && pressed)
     val fill by Motion.animateColorAsState(
         when {
-            accented && danger -> error
-            accented -> Color.Transparent
+            accented -> solid.fill
             style == IconButtonStyle.Overlay -> theme.onMediaShadow
             style == IconButtonStyle.Glass -> (if (danger) error else theme.componentBackground)
                 .copy(alpha = if (lit) ButtonDefaults.GLASS_HOVER_FILL_ALPHA else ButtonDefaults.GLASS_FILL_ALPHA)
@@ -246,14 +258,9 @@ internal fun IconButtonFrame(
         },
         label = "iconButtonFill",
     )
-    val accent by Motion.animateFloatAsState(
-        when {
-            !accented || danger -> 0f
-            lit -> ButtonDefaults.FILLED_HOVER_ALPHA
-            else -> 1f
-        },
-        label = "iconButtonAccent",
-    )
+    val accent by Motion.animateFloatAsState(if (accented) solid.accentAlpha else 0f, label = "iconButtonAccent")
+    val stateOverlay = if (accented) solid.overlay else null
+    val overlay by Motion.animateColorAsState(stateOverlay ?: Color.Transparent, label = "iconButtonOverlay")
     val frame by Motion.animateColorAsState(
         when {
             accented || style == IconButtonStyle.Overlay || style == IconButtonStyle.Glass -> Color.Transparent
@@ -272,7 +279,10 @@ internal fun IconButtonFrame(
         modifier = modifier
             .size(if (frameSize.isSpecified) frameSize else ControlDefaults.metrics(size).height)
             .graphicsLayer { alpha = if (enabled) 1f else theme.disabledAlpha }
-            .glassFrame(shape, { fill }, { frame }, { accent }, hover = enabled && glassed, glass = glassed, pull = 0.75.dp)
+            .glassFrame(
+                shape, { fill }, { frame }, { accent }, hover = enabled && glassed, glass = glassed, pull = 0.75.dp,
+                overlay = if (stateOverlay != null) ({ overlay }) else null,
+            )
             .then(edge)
             .control(
                 label,
@@ -280,7 +290,7 @@ internal fun IconButtonFrame(
                 enabled = enabled,
                 selected = if (selected) true else null,
                 shape = shape,
-                indication = !ghost && !(accented && !danger && glassed),
+                indication = !ghost && !(accented && !danger && glassed) && stateOverlay == null,
                 sound = sound,
                 interactionSource = source,
                 recipe = IconButtonDefaults.indication(style, selected, danger),

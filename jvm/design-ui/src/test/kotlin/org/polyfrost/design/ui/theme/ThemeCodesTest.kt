@@ -4,6 +4,8 @@ package org.polyfrost.design.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.google.gson.Gson
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -129,6 +131,91 @@ class ThemeCodesTest {
     }
 
     @Test
+    fun oneConfigFontsFollowOneConfig() {
+        val colors = linkedMapOf("bg" to 0xFF0E1116L, "surface" to 0xFF171B22L, "text" to 0xFFE6E9EFL, "text2" to 0xB3E6E9EFL, "border" to 0x1FFFFFFFL)
+        fun fonts(base: String, font: Any?): Map<FontSlot, FontSlotSpec> {
+            val json = oneConfigTheme("Ocean", base, false, colors, "rounded", 0)
+            when (font) {
+                is String -> json.addProperty("font", font)
+                is Number -> json.addProperty("font", font)
+            }
+            return ThemeCodes.importOc1(oneConfigCode(json), "ocean").fonts
+        }
+        assertEquals(mapOf(FontSlot.Pixel to FontSlotSpec("Poppins")), fonts("minecraft", "POPPINS"))
+        assertEquals(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft")), fonts("polyfrosted", "minecraft"))
+        assertEquals(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft")), fonts("polyglass", "Minecraft"))
+        for ((base, font) in listOf("minecraft" to "minecraft", "polyglass" to "poppins", "polyfrosted" to "comic", "minecraft" to 3, "minecraft" to null)) {
+            assertTrue(fonts(base, font).isEmpty(), "$base $font")
+        }
+    }
+
+    @Test
+    fun oneConfigFontChoiceLoadsTheBundledFamily() {
+        val colors = linkedMapOf("bg" to 0xFF0E1116L, "surface" to 0xFF171B22L, "text" to 0xFFE6E9EFL, "text2" to 0xB3E6E9EFL, "border" to 0x1FFFFFFFL)
+        val loader = FontLoader(null)
+        for ((base, font) in listOf("polyfrosted" to "minecraft", "minecraft" to "poppins")) {
+            val json = oneConfigTheme("Ocean", base, false, colors, "rounded", 0)
+            json.addProperty("font", font)
+            val loaded = loader.load(ThemeCodes.importOc1(oneConfigCode(json), "ocean").fonts)
+            assertEquals(1, loaded.slots.size, "$base $font")
+            assertTrue(loaded.problems.isEmpty(), "$base $font")
+        }
+    }
+
+    @Test
+    fun oneConfigFontPicksFillTheirSlotsLikeOneConfig() {
+        val colors = linkedMapOf("bg" to 0xFF0E1116L, "surface" to 0xFF171B22L, "text" to 0xFFE6E9EFL, "text2" to 0xB3E6E9EFL, "border" to 0x1FFFFFFFL)
+        fun fonts(base: String, fonts: String, font: String? = null): Map<FontSlot, FontSlotSpec> {
+            val json = oneConfigTheme("Ocean", base, false, colors, "rounded", 0)
+            font?.let { json.addProperty("font", it) }
+            json.add("fonts", Gson().fromJson(fonts, JsonElement::class.java))
+            return ThemeCodes.importOc1(oneConfigCode(json), "ocean").fonts
+        }
+        val long = "x".repeat(63)
+        assertEquals(
+            mapOf(
+                FontSlot.Sans to FontSlotSpec("Inter", sizeAdjust = 1.1f),
+                FontSlot.Display to FontSlotSpec(long, sizeAdjust = 1.25f),
+                FontSlot.Mono to FontSlotSpec("JetBrains Mono"),
+            ),
+            fonts("polyglass", """{"pixel":{"family":"Big"},"sans":{"family":" \u0007Inter\u009F ","size-adjust":1.1},"mono":{"family":"JetBrains Mono"},"display":{"family":"$long yz","size-adjust":2}}"""),
+        )
+        assertEquals(mapOf(FontSlot.Sans to FontSlotSpec("Inter", sizeAdjust = 0.75f)), fonts("polyglass", """{"sans":{"family":"Inter","size-adjust":0.5}}"""))
+        assertEquals(
+            mapOf(FontSlot.Sans to FontSlotSpec("Pick")),
+            fonts("polyglass", """{"body":{"family":"Comic"},"sans":{"family":"Pick","size-adjust":"1.1"},"mono":"Fira Code","display":{"family":" \u0001 "}}"""),
+        )
+        for (bad in listOf("[]", "\"sans\"", "3", "null", """{"body":{"family":"Comic"}}""", """{"display":{"family":3}}""")) {
+            assertTrue(fonts("polyglass", bad).isEmpty(), bad)
+        }
+    }
+
+    @Test
+    fun oneConfigActiveTextPickFillsTheStyleTextSlot() {
+        val colors = linkedMapOf("bg" to 0xFF0E1116L, "surface" to 0xFF171B22L, "text" to 0xFFE6E9EFL, "text2" to 0xB3E6E9EFL, "border" to 0x1FFFFFFFL)
+        fun fonts(base: String, font: String?, fonts: String): Map<FontSlot, FontSlotSpec> {
+            val json = oneConfigTheme("Ocean", base, false, colors, "rounded", 0)
+            font?.let { json.addProperty("font", it) }
+            json.add("fonts", Gson().fromJson(fonts, JsonElement::class.java))
+            return ThemeCodes.importOc1(oneConfigCode(json), "ocean").fonts
+        }
+        assertEquals(
+            mapOf(FontSlot.Sans to FontSlotSpec("Inter", sizeAdjust = 1.1f)),
+            fonts("polyglass", "minecraft", """{"pixel":{"family":"Inter","size-adjust":1.1},"sans":{"family":"Ignored"}}"""),
+        )
+        assertEquals(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft")), fonts("polyglass", "minecraft", """{"sans":{"family":"Inter"}}"""))
+        assertEquals(mapOf(FontSlot.Pixel to FontSlotSpec("Inter")), fonts("minecraft", "poppins", """{"sans":{"family":"Inter"},"pixel":{"family":"Ignored"}}"""))
+        assertEquals(mapOf(FontSlot.Pixel to FontSlotSpec("Poppins")), fonts("minecraft", "poppins", """{"pixel":{"family":"Inter"}}"""))
+        assertEquals(mapOf(FontSlot.Pixel to FontSlotSpec("Inter")), fonts("minecraft", null, """{"pixel":{"family":"Inter"}}"""))
+        assertTrue(fonts("minecraft", null, """{"sans":{"family":"Inter"}}""").isEmpty())
+        assertEquals(
+            mapOf(FontSlot.Sans to FontSlotSpec("Minecraft"), FontSlot.Mono to FontSlotSpec("Fira Code")),
+            fonts("polyfrosted", "minecraft", """{"mono":{"family":"Fira Code"}}"""),
+        )
+        assertEquals(mapOf(FontSlot.Sans to FontSlotSpec("Minecraft")), fonts("polyfrosted", "minecraft", """{"pixel":{"family":" "}}"""))
+    }
+
+    @Test
     fun badOc1CodesAreRejected() {
         val future = oneConfigTheme("Next", "polyfrosted", false, linkedMapOf("bg" to 0xFF000000L), "rounded", 0)
         future.addProperty("v", 2)
@@ -145,6 +232,55 @@ class ThemeCodesTest {
         val error = assertThrows<InvalidThemeException> { ThemeCodes.encode(theme) }
         assertTrue(error.message!!.contains("4096"), error.message)
         assertThrows<InvalidThemeException> { ThemeCodes.decode("PT1." + "A".repeat(4093)) }
+    }
+
+    @Test
+    fun themesTooLargeForAnyDecoderAreNotEncoded() {
+        val wording = "The theme is too large to share. The limit is 65536 bytes."
+        val author = ThemeFile.parse("""{"format":1,"id":"big","name":"Big","author":"${"a".repeat(65_536)}","style":"polyfrost","mode":"dark"}""")
+        assertEquals(wording, assertThrows<InvalidThemeException> { ThemeCodes.encode(author) }.message)
+        val apps = ThemeFile.parse("""{"format":1,"id":"big","name":"Big","style":"polyfrost","mode":"dark","apps":{"oneclient":{"blob":"${"b".repeat(65_536)}"}}}""")
+        assertEquals(wording, assertThrows<InvalidThemeException> { ThemeCodes.encode(apps) }.message)
+        val shell = """{"format":1,"id":"big","name":"Big","author":"","style":"polyfrost","mode":"dark"}"""
+        val fits = ThemeFile.parse(shell.replace("\"author\":\"\"", "\"author\":\"${"a".repeat(65_536 - shell.length)}\""))
+        assertEquals(fits.author, ThemeCodes.decode(ThemeCodes.encode(fits)).author)
+    }
+
+    @Test
+    fun shareCodesThatInflatePastTheCapAreRejected() {
+        val code = "PT1." + Base64.getUrlEncoder().withoutPadding().encodeToString(deflate(ByteArray(70_000) { ' '.code.toByte() }))
+        assertTrue(code.length <= 4096, "code is ${code.length} characters")
+        val error = assertThrows<InvalidThemeException> { ThemeCodes.decode(code) }
+        assertTrue(error.message!!.contains("too large"), error.message)
+    }
+
+    @Test
+    fun deeplyNestedJsonIsRejectedWithoutOverflowing() {
+        val nested = "[".repeat(60_000)
+        val code = "PT1." + Base64.getUrlEncoder().withoutPadding().encodeToString(deflate(nested.toByteArray(StandardCharsets.UTF_8)))
+        assertTrue(code.length <= 4096, "code is ${code.length} characters")
+        assertThrows<InvalidThemeException> { ThemeCodes.decode(code) }
+        val problems = ThemeFile.problems(nested)
+        assertEquals(1, problems.size, problems.toString())
+        assertTrue(problems[0].contains("64"), problems[0])
+    }
+
+    @Test
+    fun invalidJsonMessagesDoNotMentionTheParser() {
+        val problems = ThemeFile.problems("""{"a":1} x""") + ThemeFile.problems("""{"a" 1}""")
+        assertTrue(problems.isNotEmpty())
+        problems.forEach { assertFalse(it.contains("JsonReader") || it.contains("setLenient"), it) }
+    }
+
+    private fun deflate(bytes: ByteArray): ByteArray {
+        val deflater = Deflater(Deflater.BEST_COMPRESSION)
+        deflater.setInput(bytes)
+        deflater.finish()
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(256)
+        while (!deflater.finished()) out.write(buf, 0, deflater.deflate(buf))
+        deflater.end()
+        return out.toByteArray()
     }
 
     @Test

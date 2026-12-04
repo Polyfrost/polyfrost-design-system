@@ -1536,6 +1536,7 @@ public final class org/polyfrost/design/ui/theme/FontFace {
 	public final fun getFamily ()Ljava/lang/String;
 	public final fun getFile ()Ljava/nio/file/Path;
 	public final fun getItalic ()Z
+	public final fun getKey ()Ljava/lang/String;
 	public final fun getWeight ()I
 	public final fun getWeights ()Lkotlin/ranges/IntRange;
 }
@@ -1546,6 +1547,22 @@ public final class org/polyfrost/design/ui/theme/FontFamilyInfo {
 	public final fun getName ()Ljava/lang/String;
 }
 
+public abstract class org/polyfrost/design/ui/theme/FontInstall {
+	public static final field $stable I
+}
+
+public final class org/polyfrost/design/ui/theme/FontInstall$Failed : org/polyfrost/design/ui/theme/FontInstall {
+	public static final field $stable I
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getReason ()Lorg/polyfrost/design/ui/theme/FontProblemReason;
+}
+
+public final class org/polyfrost/design/ui/theme/FontInstall$Installed : org/polyfrost/design/ui/theme/FontInstall {
+	public static final field $stable I
+	public final fun getFamily ()Ljava/lang/String;
+	public final fun getFile ()Ljava/nio/file/Path;
+}
+
 public final class org/polyfrost/design/ui/theme/FontLoader {
 	public static final field $stable I
 	public fun <init> (Ljava/nio/file/Path;Ljava/util/List;)V
@@ -1554,8 +1571,14 @@ public final class org/polyfrost/design/ui/theme/FontLoader {
 	public static synthetic fun families$default (Lorg/polyfrost/design/ui/theme/FontLoader;ZILjava/lang/Object;)Ljava/util/List;
 	public final fun getFontsFolder ()Ljava/nio/file/Path;
 	public final fun getSystemFolders ()Ljava/util/List;
+	public final fun install (Ljava/nio/file/Path;)Lorg/polyfrost/design/ui/theme/FontInstall;
 	public final fun load (Ljava/util/Map;Ljava/util/Map;Ljava/nio/file/Path;)Lorg/polyfrost/design/ui/theme/LoadedFonts;
 	public static synthetic fun load$default (Lorg/polyfrost/design/ui/theme/FontLoader;Ljava/util/Map;Ljava/util/Map;Ljava/nio/file/Path;ILjava/lang/Object;)Lorg/polyfrost/design/ui/theme/LoadedFonts;
+	public final fun register (Lorg/polyfrost/design/ui/theme/FontFace;)Z
+}
+
+public final class org/polyfrost/design/ui/theme/FontLoadingKt {
+	public static final fun fontSized (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/unit/Density;)Landroidx/compose/ui/text/TextStyle;
 }
 
 public final class org/polyfrost/design/ui/theme/FontProblem {
@@ -1569,6 +1592,7 @@ public final class org/polyfrost/design/ui/theme/FontProblem {
 }
 
 public final class org/polyfrost/design/ui/theme/FontProblemReason : java/lang/Enum {
+	public static final field CannotSave Lorg/polyfrost/design/ui/theme/FontProblemReason;
 	public static final field FamilyNotFound Lorg/polyfrost/design/ui/theme/FontProblemReason;
 	public static final field Missing Lorg/polyfrost/design/ui/theme/FontProblemReason;
 	public static final field OutsideFolder Lorg/polyfrost/design/ui/theme/FontProblemReason;
@@ -1618,6 +1642,7 @@ public final class org/polyfrost/design/ui/theme/FontSlotSpec {
 }
 
 public final class org/polyfrost/design/ui/theme/FontSource : java/lang/Enum {
+	public static final field Bundled Lorg/polyfrost/design/ui/theme/FontSource;
 	public static final field FontsFolder Lorg/polyfrost/design/ui/theme/FontSource;
 	public static final field SystemFonts Lorg/polyfrost/design/ui/theme/FontSource;
 	public static final field ThemeFolder Lorg/polyfrost/design/ui/theme/FontSource;

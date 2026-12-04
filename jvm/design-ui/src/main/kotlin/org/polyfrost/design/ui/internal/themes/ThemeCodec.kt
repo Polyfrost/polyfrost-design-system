@@ -3,6 +3,7 @@
 package org.polyfrost.design.ui.internal.themes
 
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.theme.FontSlot
 import org.polyfrost.design.ui.theme.InvalidThemeException
 import org.polyfrost.design.ui.theme.ThemeFile
 import java.io.ByteArrayOutputStream
@@ -90,8 +91,9 @@ internal object ThemeCodec {
     fun encode(theme: ThemeFile): String {
         val rules = ThemeRules.current
         ThemeSpec.load(theme.json, "The theme is invalid:")
-        val json = ThemeJson.stringify(withoutFontFiles(theme.json))
-        val code = rules.sharePrefix + Base64.getUrlEncoder().withoutPadding().encodeToString(deflate(json.toByteArray(StandardCharsets.UTF_8)))
+        val bytes = ThemeJson.stringify(withoutFontFiles(theme.json)).toByteArray(StandardCharsets.UTF_8)
+        if (bytes.size > rules.shareMaxJsonBytes) fail("The theme is too large to share. The limit is ${rules.shareMaxJsonBytes} bytes.")
+        val code = rules.sharePrefix + Base64.getUrlEncoder().withoutPadding().encodeToString(deflate(bytes))
         if (code.length > rules.shareMaxLength) fail("The code is ${code.length} characters long. The limit is ${rules.shareMaxLength}.")
         return code
     }
@@ -102,6 +104,28 @@ internal object ThemeCodec {
         return ThemeSpec.load(theme, "The code holds an invalid theme:")
     }
 
+    private fun isControl(code: Int): Boolean = code <= 0x1F || code in 0x7F..0x9F
+
+    private fun cleanFamily(raw: String, rule: Oc1Rules): String {
+        val trimmed = ThemeJson.trim(raw.filterNot { isControl(it.code) })
+        return ThemeJson.trim(trimmed.take(rule.fontFamilyMaxLength))
+    }
+
+    private fun oc1Fonts(raw: Any?, rule: Oc1Rules): Map<FontSlot, Map<String, Any?>> {
+        val picks = LinkedHashMap<FontSlot, Map<String, Any?>>()
+        if (raw !is Map<*, *>) return picks
+        for (slot in FontSlot.entries) {
+            val entry = raw[slot.id] as? Map<*, *> ?: continue
+            val family = cleanFamily(entry["family"] as? String ?: continue, rule)
+            if (family.isEmpty()) continue
+            val pick = linkedMapOf<String, Any?>("family" to family)
+            val size = entry["size-adjust"]
+            if (size is Double && size.isFinite()) pick["size-adjust"] = Math.max(rule.fontSizeAdjustMin, Math.min(rule.fontSizeAdjustMax, size))
+            picks[slot] = pick
+        }
+        return picks
+    }
+
     private fun cleanName(raw: String, rule: Oc1Rules): String {
         val kept = StringBuilder()
         var i = 0
@@ -109,7 +133,7 @@ internal object ThemeCodec {
             val cp = raw.codePointAt(i)
             val ch = String(Character.toChars(cp))
             val first = ch[0].code
-            val control = first <= 0x1F || first in 0x7F..0x9F
+            val control = isControl(first)
             if (ch !in rule.nameRemove && !(rule.nameRemoveControl && control)) kept.append(ch)
             i += Character.charCount(cp)
         }
@@ -161,6 +185,16 @@ internal object ThemeCodec {
             val raw = if (glass is Double && glass.isFinite()) glass.toLong().toDouble() else rule.glassDefault
             theme["glass"] = Math.max(rule.glassMin, Math.min(rule.glassMax, raw))
         }
+        val native = rule.fontNative.getValue(base)
+        val font = (root["font"] as? String)?.lowercase()?.takeIf { it in rule.fontFamilies } ?: native
+        val picked = oc1Fonts(root["fonts"], rule).mapKeys { it.key.id }
+        val chosen = HashMap<String, Map<String, Any?>>()
+        for (slot in rule.fontKeepSlots) picked[slot]?.let { chosen[slot] = it }
+        val legacy = if (font != native) linkedMapOf<String, Any?>("family" to rule.fontFamilies.getValue(font)) else null
+        (picked[rule.fontTextSlots[font]] ?: legacy)?.let { chosen[rule.fontSlots.getValue(style)] = it }
+        val fonts = LinkedHashMap<String, Any?>()
+        for (slot in FontSlot.entries) chosen[slot.id]?.let { fonts[slot.id] = it }
+        if (fonts.isNotEmpty()) theme["fonts"] = fonts
         return ThemeSpec.load(theme, "The imported theme is invalid:")
     }
 }

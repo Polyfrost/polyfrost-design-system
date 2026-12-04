@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Announce
 import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 import org.polyfrost.design.ui.theme.PolyTheme
 
 @ExperimentalDesignUiApi
@@ -90,7 +91,7 @@ private fun EmptyStateFrame(
     ) {
         when (state) {
             LoadState.Loading -> ProgressBar(null, Modifier.widthIn(max = PROGRESS_WIDTH).padding(bottom = spacing.xs))
-            is LoadState.Error -> Icon("alert-circle", null, Modifier.size(ICON_SIZE), tint = theme.error)
+            is LoadState.Error -> Icon("alert-circle", null, Modifier.size(ICON_SIZE), tint = theme.resolvedStatus?.danger?.text ?: theme.error)
             LoadState.Idle -> icon?.invoke(Modifier.size(ICON_SIZE), theme.mutedText)
         }
         LayoutText(

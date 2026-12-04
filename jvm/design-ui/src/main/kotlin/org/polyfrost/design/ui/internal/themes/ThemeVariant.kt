@@ -48,6 +48,6 @@ internal fun variantOf(base: UITheme, dark: Boolean, keepAccent: Boolean, opaque
         popupShape = base.popupShape,
         circleShape = base.circleShape,
         typography = base.typography,
-    ).withControlTrackColor(sibling.controlTrackColor)
+    ).withControlTrackColor(sibling.controlTrackColor).withLightModeOf(sibling)
     return if (opaque) shaped.withOpaqueSurfaces() else shaped
 }

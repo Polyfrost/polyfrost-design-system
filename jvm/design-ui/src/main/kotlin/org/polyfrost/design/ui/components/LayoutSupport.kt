@@ -46,7 +46,7 @@ internal fun LayoutText(
     BasicText(
         text = text,
         modifier = modifier,
-        style = FontSizing.apply(style.merge(color = color, textAlign = align)),
+        style = FontSizing.apply(style.merge(color = color, textAlign = align), LocalDensity.current),
         overflow = TextOverflow.Ellipsis,
         softWrap = softWrap,
         maxLines = maxLines,
@@ -66,7 +66,7 @@ internal fun LayoutText(
     BasicText(
         text = text,
         modifier = modifier,
-        style = FontSizing.apply(style.merge(color = color, textAlign = align)),
+        style = FontSizing.apply(style.merge(color = color, textAlign = align), LocalDensity.current),
         overflow = TextOverflow.Ellipsis,
         softWrap = softWrap,
         maxLines = maxLines,

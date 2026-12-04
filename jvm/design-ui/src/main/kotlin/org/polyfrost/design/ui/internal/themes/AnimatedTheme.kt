@@ -29,7 +29,7 @@ private val THEME_ANIM_MS = 350
 @Composable
 public fun animateTheme(target: UITheme): UITheme {
     val last = remember { arrayOf(target) }
-    val editing = target.isCustom && last[0].previewImage == target.previewImage && last[0] != target
+    val editing = target.isCustom && last[0].previewImage.substringBefore('#') == target.previewImage.substringBefore('#') && last[0] != target
     SideEffect { last[0] = target }
     val spec: AnimationSpec<Float> = if (editing) snap() else Motion.spec(tween<Float>(THEME_ANIM_MS))
     val colorSpec: AnimationSpec<Color> = if (editing) snap() else Motion.spec(tween<Color>(THEME_ANIM_MS))
@@ -78,7 +78,7 @@ public fun animateTheme(target: UITheme): UITheme {
         checkBoxShape = checkBoxShape,
         buttonShape = buttonShape,
         popupShape = popupShape,
-    ).withControlTrackColor(controlTrackColor).withLightMode(target.isLight)
+    ).withControlTrackColor(controlTrackColor).withLightModeOf(target)
 }
 
 /**

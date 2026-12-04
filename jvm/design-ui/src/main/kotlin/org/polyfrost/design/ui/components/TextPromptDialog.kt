@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 import org.polyfrost.design.ui.theme.PolyTheme
 
 @ExperimentalDesignUiApi
@@ -82,7 +83,7 @@ public fun TextPromptDialog(
             onSubmit = submit,
         )
         if (edited && problem != null) {
-            Text(problem, Modifier, theme.error, theme.typography.small)
+            Text(problem, Modifier, theme.resolvedStatus?.danger?.text ?: theme.error, theme.typography.small)
         }
     }
 }

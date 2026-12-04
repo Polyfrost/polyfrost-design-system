@@ -46,6 +46,7 @@ import org.polyfrost.design.ui.internal.components.RetainedPopup
 import org.polyfrost.design.ui.theme.PolyTheme
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 
 @ExperimentalDesignUiApi
 public object Toasts {
@@ -237,12 +238,13 @@ private fun ToastCard(toast: Toasts.Toast) {
 @Composable
 internal fun toastColor(tone: StatusTone): Color {
     val theme = PolyTheme.current
+    val status = theme.resolvedStatus
     return when (tone) {
-        StatusTone.Success -> theme.success
-        StatusTone.Danger -> theme.error
-        StatusTone.Warning -> theme.warning
+        StatusTone.Success -> status?.success?.text ?: theme.success
+        StatusTone.Danger -> status?.danger?.text ?: theme.error
+        StatusTone.Warning -> status?.warning?.text ?: theme.warning
         StatusTone.Neutral -> PolyTheme.accent
-        StatusTone.Info -> theme.info
+        StatusTone.Info -> status?.info?.text ?: theme.info
     }
 }
 

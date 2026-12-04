@@ -19,8 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.PolyThemeData
 import kotlin.math.cos
 import kotlin.math.sin
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 
 private val WHITE_MIN_CONTRAST = 3f
 private val GLASS_EDGE_ANGLE_DEG = 20.0
@@ -99,12 +101,14 @@ public object ButtonDefaults {
     public fun iconSize(size: ControlSize): Dp = ControlDefaults.metrics(size).iconSize
 
     @Composable
-    public fun contentColor(style: ControlStyle): Color {
-        val theme = PolyTheme.current
+    public fun contentColor(style: ControlStyle): Color = contentColor(PolyTheme.current, style)
+
+    internal fun contentColor(theme: PolyThemeData, style: ControlStyle): Color {
         return when (style) {
             ControlStyle.Primary -> theme.accentTextColor
-            ControlStyle.DangerFilled -> if (1.05f / (theme.error.luminance() + 0.05f) >= WHITE_MIN_CONTRAST) Color.White else theme.onError
-            ControlStyle.Danger -> theme.error
+            ControlStyle.DangerFilled -> theme.resolvedStatus?.danger?.onSolid
+                ?: if (1.05f / (theme.error.luminance() + 0.05f) >= WHITE_MIN_CONTRAST) Color.White else theme.onError
+            ControlStyle.Danger -> theme.resolvedStatus?.danger?.text ?: theme.error
             ControlStyle.Secondary, ControlStyle.Ghost, ControlStyle.Tinted, ControlStyle.Glass, ControlStyle.Footer -> theme.textColor
         }
     }

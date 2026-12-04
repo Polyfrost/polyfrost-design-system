@@ -29,5 +29,6 @@ internal fun modTheme(base: PolyThemeData, id: String, name: String, builder: Th
     )
     UITheme.copyExtras(base.previewImage, themeId)
     base.palette?.let { theme.withPalette(it) } ?: clearPalette(themeId)
-    return theme.withControlTrackColor(builder.controlTrackColor ?: base.controlTrackColor)
+    val tracked = theme.withControlTrackColor(builder.controlTrackColor ?: base.controlTrackColor)
+    return base.explicitLightMode?.let { tracked.withExplicitLightMode(it) } ?: tracked
 }

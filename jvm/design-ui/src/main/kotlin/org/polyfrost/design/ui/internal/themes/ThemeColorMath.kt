@@ -158,6 +158,10 @@ internal object ThemeColorMath {
         if (passes(hex)) return toHex8(source)
         val failing = backgrounds.first { ratio(hex, it) < target }
         val up = ratio("#FFFFFF", failing) > ratio("#000000", failing)
+        return search(source, up, params, ::passes) ?: search(source, !up, params, ::passes)
+    }
+
+    private fun search(source: Rgba, up: Boolean, params: ColorParams, accept: (String) -> Boolean): String? {
         val (l, c, h) = oklch(source)
         val step = params.readableStep
         var i = 1
@@ -165,29 +169,25 @@ internal object ThemeColorMath {
             val next = Math.max(0.0, Math.min(1.0, if (up) l + i * step else l - i * step))
             val rgb = parseHex(tone(next, c, h, params))
             val candidate = toHex8(Rgba(rgb.r, rgb.g, rgb.b, source.a))
-            if (passes(candidate)) return candidate
+            if (accept(candidate)) return candidate
             if (next == 0.0 || next == 1.0) return null
             i++
         }
     }
 
-    fun fillForLabel(fill: String, overlays: List<String>, target: Double, params: ColorParams): String? {
+    fun fillForLabel(fill: String, overlays: List<String>, target: Double, params: ColorParams, label: String? = null): String? {
         fun states(f: String) = listOf(f) + overlays.map { flatten(it, f) }
         fun worst(label: String, f: String) = states(f).minOf { ratio(label, it) }
-        fun reads(f: String) = Math.max(worst("#FFFFFF", f), worst("#000000", f)) >= target
         val source = parseHex(fill)
+        if (label != null) {
+            fun fits(f: String) = worst(label, f) >= target
+            if (fits(fill)) return toHex8(source)
+            val up = ratio("#FFFFFF", label) > ratio("#000000", label)
+            return search(source, up, params, ::fits) ?: search(source, !up, params, ::fits)
+        }
+        fun reads(f: String) = Math.max(worst("#FFFFFF", f), worst("#000000", f)) >= target
         if (reads(fill)) return toHex8(source)
         val darken = blackOrWhite(states(fill)) == "#FFFFFF"
-        val (l, c, h) = oklch(source)
-        val step = params.readableStep
-        var i = 1
-        while (true) {
-            val next = Math.max(0.0, Math.min(1.0, if (darken) l - i * step else l + i * step))
-            val rgb = parseHex(tone(next, c, h, params))
-            val candidate = toHex8(Rgba(rgb.r, rgb.g, rgb.b, source.a))
-            if (reads(candidate)) return candidate
-            if (next == 0.0 || next == 1.0) return null
-            i++
-        }
+        return search(source, !darken, params, ::reads)
     }
 }

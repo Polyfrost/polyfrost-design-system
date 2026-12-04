@@ -14,7 +14,11 @@ import java.math.BigDecimal
 internal object ThemeJson {
     private val adapter by lazy { Gson().getAdapter(JsonElement::class.java) }
 
+    private const val MAX_DEPTH = 64
+    private const val LENIENT_HINT = "Use JsonReader.setLenient(true) to accept malformed JSON"
+
     fun parse(text: String): Any? {
+        if (nestsTooDeep(text)) throw InvalidThemeException("The text nests objects or lists more than $MAX_DEPTH levels deep.")
         val element = try {
             val reader = JsonReader(StringReader(text))
             reader.isLenient = false
@@ -24,9 +28,40 @@ internal object ThemeJson {
         } catch (e: InvalidThemeException) {
             throw e
         } catch (e: Exception) {
-            throw InvalidThemeException("The text is not valid JSON: ${e.message}")
+            throw InvalidThemeException(invalidJson(e.message))
         }
         return convert(element)
+    }
+
+    private fun invalidJson(message: String?): String {
+        val detail = message.orEmpty().removePrefix(LENIENT_HINT).trim()
+        return when {
+            detail.isEmpty() -> "The text is not valid JSON."
+            detail.startsWith("at line") -> "The text is not valid JSON $detail."
+            else -> "The text is not valid JSON: $detail"
+        }
+    }
+
+    private fun nestsTooDeep(text: String): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (c in text) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+                continue
+            }
+            when (c) {
+                '"' -> inString = true
+                '{', '[' -> if (++depth > MAX_DEPTH) return true
+                '}', ']' -> depth--
+            }
+        }
+        return false
     }
 
     private fun convert(element: JsonElement?): Any? = when {

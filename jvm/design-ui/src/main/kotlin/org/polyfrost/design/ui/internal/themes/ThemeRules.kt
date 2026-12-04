@@ -9,6 +9,7 @@ import org.polyfrost.design.ui.internal.themes.ThemeColorMath.normalizeHex
 import org.polyfrost.design.ui.internal.themes.ThemeColorMath.parseHex
 import org.polyfrost.design.ui.internal.themes.ThemeColorMath.ratio
 import org.polyfrost.design.ui.internal.themes.ThemeColorMath.readable
+import org.polyfrost.design.ui.internal.themes.ThemeColorMath.toHex
 import org.polyfrost.design.ui.internal.themes.ThemeColorMath.withAlpha
 import java.nio.charset.StandardCharsets
 
@@ -23,7 +24,7 @@ internal sealed interface ColorExpr {
     class BlackOrWhite(val on: List<ColorExpr>) : ColorExpr
     class Readable(val color: ColorExpr, val on: List<ColorExpr>, val target: NumberExpr, val fallback: ColorExpr) : ColorExpr
     class Flatten(val color: ColorExpr, val over: ColorExpr) : ColorExpr
-    class FillForLabel(val fill: ColorExpr, val overlays: List<ColorExpr>, val target: NumberExpr, val fallback: ColorExpr) : ColorExpr
+    class FillForLabel(val fill: ColorExpr, val label: ColorExpr?, val overlays: List<ColorExpr>, val target: NumberExpr, val fallback: ColorExpr) : ColorExpr
 }
 
 internal sealed interface NumberExpr {
@@ -58,6 +59,14 @@ internal class Oc1Rules(
     val colors: List<Pair<String, Oc1Color>>,
     val corners: Map<String, Double>,
     val defaultCorners: String,
+    val fontNative: Map<String, String>,
+    val fontFamilies: Map<String, String>,
+    val fontSlots: Map<String, String>,
+    val fontFamilyMaxLength: Int,
+    val fontSizeAdjustMin: Double,
+    val fontSizeAdjustMax: Double,
+    val fontTextSlots: Map<String, String>,
+    val fontKeepSlots: List<String>,
     val glassMin: Double,
     val glassMax: Double,
     val glassDefault: Double,
@@ -110,6 +119,9 @@ internal class ThemeRules(
             val oc1 = obj(root["oc1"])
             val glass = obj(oc1["glass"])
             val name = obj(oc1["name"])
+            val font = obj(oc1["font"])
+            val fonts = obj(oc1["fonts"])
+            val sizeAdjust = obj(fonts["sizeAdjust"])
             val glassRules = obj(root["glass"])
             return ThemeRules(
                 base = obj(root["base"]).mapValues { (_, modes) -> obj(modes).mapValues { it.value as String } },
@@ -147,6 +159,14 @@ internal class ThemeRules(
                     },
                     corners = obj(oc1["corners"]).mapValues { num(it.value) },
                     defaultCorners = oc1["defaultCorners"] as String,
+                    fontNative = obj(font["native"]).mapValues { it.value as String },
+                    fontFamilies = obj(font["families"]).mapValues { it.value as String },
+                    fontSlots = obj(font["slots"]).mapValues { it.value as String },
+                    fontFamilyMaxLength = num(fonts["familyMaxLength"]).toInt(),
+                    fontSizeAdjustMin = num(sizeAdjust["min"]),
+                    fontSizeAdjustMax = num(sizeAdjust["max"]),
+                    fontTextSlots = obj(fonts["textSlots"]).mapValues { it.value as String },
+                    fontKeepSlots = strings(fonts["slots"]),
                     glassMin = num(glass["min"]),
                     glassMax = num(glass["max"]),
                     glassDefault = num(glass["default"]),
@@ -195,7 +215,13 @@ internal class ThemeRules(
                     "blackOrWhite" -> ColorExpr.BlackOrWhite(list(expr["on"]).map(::color))
                     "readable" -> ColorExpr.Readable(color(expr["color"]), list(expr["on"]).map(::color), number(expr["target"]), color(expr["fallback"]))
                     "flatten" -> ColorExpr.Flatten(color(expr["color"]), color(expr["over"]))
-                    "fillForLabel" -> ColorExpr.FillForLabel(color(expr["fill"]), list(expr["overlays"]).map(::color), number(expr["target"]), color(expr["fallback"]))
+                    "fillForLabel" -> ColorExpr.FillForLabel(
+                        color(expr["fill"]),
+                        expr["label"]?.let(::color),
+                        list(expr["overlays"]).map(::color),
+                        number(expr["target"]),
+                        color(expr["fallback"]),
+                    )
                     else -> throw IllegalArgumentException("Unknown rule operation ${ThemeJson.stringify(expr["op"])}.")
                 }
             }
@@ -210,6 +236,7 @@ internal class RuleEnv(
     val mode: Scheme,
     val style: String,
     val rules: ThemeRules,
+    val rgbSeeds: Set<String>,
 ) {
     fun number(expr: NumberExpr): Double = when (expr) {
         is NumberExpr.Constant -> expr.value
@@ -218,7 +245,10 @@ internal class RuleEnv(
 
     fun color(expr: ColorExpr): String = when (expr) {
         is ColorExpr.Literal -> normalizeHex(expr.hex)
-        is ColorExpr.Seed -> seeds[expr.name]?.let { normalizeHex(it) } ?: lookup(base, rules.seeds[expr.name] ?: expr.name)
+        is ColorExpr.Seed -> {
+            val value = seeds[expr.name]?.let { normalizeHex(it) } ?: lookup(base, rules.seeds[expr.name] ?: expr.name)
+            if (expr.name in rgbSeeds) toHex(parseHex(value)) else value
+        }
         is ColorExpr.Token -> lookup(tokens, expr.name)
         is ColorExpr.Base -> lookup(base, expr.name)
         is ColorExpr.Mode -> color(if (mode == Scheme.Light) expr.light else expr.dark)
@@ -228,7 +258,7 @@ internal class RuleEnv(
         is ColorExpr.Readable -> readable(color(expr.color), expr.on.map(::color), number(expr.target), rules.color) ?: color(expr.fallback)
         is ColorExpr.Flatten -> flatten(color(expr.color), color(expr.over))
         is ColorExpr.FillForLabel ->
-            fillForLabel(color(expr.fill), expr.overlays.map(::color), number(expr.target), rules.color) ?: color(expr.fallback)
+            fillForLabel(color(expr.fill), expr.overlays.map(::color), number(expr.target), rules.color, expr.label?.let(::color)) ?: color(expr.fallback)
     }
 
     private fun lookup(map: Map<String, String>, key: String): String =

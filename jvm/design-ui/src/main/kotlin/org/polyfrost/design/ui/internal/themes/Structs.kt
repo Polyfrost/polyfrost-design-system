@@ -9,12 +9,15 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.PolyTypography
 import org.polyfrost.design.ui.theme.PolyThemeData
 import org.polyfrost.design.ui.theme.ThemeStyle
+import org.polyfrost.design.ui.theme.UiStateColors
+import org.polyfrost.design.ui.theme.UiStatusPalette
 import java.util.concurrent.ConcurrentHashMap
 
 /** Sets a panel background color's alpha from an opacity percentage between 0 and 100 */
@@ -42,8 +45,14 @@ public fun UITheme.surfaceOpacity(color: Color, percent: Float, defaultPercent: 
 
 public val UITheme.isCustom: Boolean get() = previewImage.startsWith("custom-")
 
+internal val PolyThemeData.resolvedStatus: UiStatusPalette? get() = (this as? UITheme)?.statusPalette
+
+internal val PolyThemeData.resolvedStates: UiStateColors? get() = (this as? UITheme)?.stateColors
+
+internal val PolyThemeData.resolvedRingWidth: Dp? get() = (this as? UITheme)?.ringWidth
+
 public fun UITheme.accentTextOn(accent: Color): Color =
-    if (isCustom || contrastRatio(accentTextColor, accent) < 3f) readableOn(accent) else accentTextColor
+    if (contrastRatio(accentTextColor, accent) < 3f) readableOn(accent) else accentTextColor
 
 public fun contrastRatio(foreground: Color, background: Color): Float {
     val bg = background.copy(alpha = 1f)
@@ -99,18 +108,40 @@ public data class UITheme(
     override val style: ThemeStyle
         get() = when {
             isMinecraftStyle -> ThemeStyle.Pixel
-            isPolyGlass -> ThemeStyle.Glass
+            previewImage in glassStyleThemes -> ThemeStyle.Glass
             else -> ThemeStyle.Flat
         }
 
     override val focusRingColor: Color
-        get() = if (isMinecraftStyle) (if (isLight) Color.Black else Color.White) else Accent
+        get() = semanticColors[previewImage]?.focusRing ?: if (isMinecraftStyle) (if (isLight) Color.Black else Color.White) else Accent
+
+    override val error: Color get() = semanticColors[previewImage]?.error ?: super.error
+
+    override val onError: Color get() = semanticColors[previewImage]?.onError ?: super.onError
+
+    override val warning: Color get() = semanticColors[previewImage]?.warning ?: super.warning
+
+    override val success: Color get() = semanticColors[previewImage]?.success ?: super.success
+
+    override val onSuccess: Color get() = semanticColors[previewImage]?.onSuccess ?: super.onSuccess
+
+    override val info: Color get() = semanticColors[previewImage]?.info ?: super.info
+
+    override val scrimColor: Color get() = semanticColors[previewImage]?.scrim ?: super.scrimColor
+
+    internal val statusPalette: UiStatusPalette? get() = semanticColors[previewImage]?.status
+
+    internal val stateColors: UiStateColors? get() = semanticColors[previewImage]?.states
+
+    internal val ringWidth: Dp? get() = semanticColors[previewImage]?.ringWidth
 
     override val accentBrush: Brush get() = AccentBrush
 
     private var lightMode: Boolean? = null
 
     override val isLight: Boolean get() = lightMode ?: super.isLight
+
+    internal val explicitLightMode: Boolean? get() = lightMode
 
     public fun withControlTrackColor(color: Color): UITheme =
         copy().also {
@@ -119,7 +150,13 @@ public data class UITheme(
         }
 
     internal fun withLightMode(light: Boolean): UITheme =
-        if (light == isLight) this else copy().also {
+        if (light == isLight) this else withExplicitLightMode(light)
+
+    internal fun withLightModeOf(source: UITheme): UITheme =
+        source.lightMode?.let { withExplicitLightMode(it) } ?: withLightMode(source.isLight)
+
+    internal fun withExplicitLightMode(light: Boolean): UITheme =
+        if (lightMode == light) this else copy().also {
             it.controlTrackColor = controlTrackColor
             it.lightMode = light
         }
@@ -173,7 +210,10 @@ public data class UITheme(
     val isPolyGlass: Boolean get() = previewImage in polyGlassThemes
 
     public fun withPolyGlass(): UITheme =
-        also { polyGlassThemes += previewImage }
+        also {
+            polyGlassThemes += previewImage
+            glassStyleThemes += previewImage
+        }
 
     public fun withoutGlassEffects(): UITheme =
         also {
@@ -188,10 +228,13 @@ public data class UITheme(
 
     val isMinecraftStyle: Boolean get() = previewImage in minecraftStyleThemes
 
-    val pixelFont: Boolean get() = typography.family == MinecraftTypography.family
+    val pixelFont: Boolean get() = typography.pixelText || typography.family == MinecraftTypography.family
 
     public fun withMinecraftStyle(): UITheme =
         also { minecraftStyleThemes += previewImage }
+
+    internal fun withSemanticColors(colors: UISemanticColors): UITheme =
+        also { semanticColors[previewImage] = colors }
 
     public companion object {
         public val DefaultControlTrackColor: Color = Color(0xFF74777F)
@@ -212,8 +255,12 @@ public data class UITheme(
 
         private val minecraftStyleThemes: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+        private val glassStyleThemes: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        private val semanticColors = ConcurrentHashMap<String, UISemanticColors>()
+
         private val keyedFlags: List<MutableSet<String>>
-            get() = listOf(glowlessThemes, insetFooterThemes, translucentSelectionThemes, polyGlassThemes, cursorEffectThemes, minecraftStyleThemes)
+            get() = listOf(glowlessThemes, insetFooterThemes, translucentSelectionThemes, polyGlassThemes, cursorEffectThemes, minecraftStyleThemes, glassStyleThemes)
 
         public fun copyExtras(from: String, to: String) {
             if (from == to) return
@@ -222,14 +269,31 @@ public data class UITheme(
             }
             val shapes = extraShapes[from]
             if (shapes != null) extraShapes[to] = shapes else extraShapes.remove(to)
+            val colors = semanticColors[from]
+            if (colors != null) semanticColors[to] = colors else semanticColors.remove(to)
         }
 
         public fun clearExtras(id: String) {
             for (set in keyedFlags) set -= id
             extraShapes.remove(id)
+            semanticColors.remove(id)
         }
     }
 }
+
+internal class UISemanticColors(
+    val error: Color,
+    val onError: Color,
+    val warning: Color,
+    val success: Color,
+    val onSuccess: Color,
+    val info: Color,
+    val scrim: Color,
+    val focusRing: Color,
+    val status: UiStatusPalette? = null,
+    val states: UiStateColors? = null,
+    val ringWidth: Dp? = null,
+)
 
 public data class UIBranding(
     val logoPath: String
@@ -238,6 +302,13 @@ public data class UIBranding(
 public data class UITypography @JvmOverloads constructor(
     val family: FontFamily,
     val styles: PolyTypography? = null,
-) : PolyTypography(styles ?: PolyTypography(family))
+) : PolyTypography(styles ?: PolyTypography(family)) {
+    internal var pixelText: Boolean = false
+        private set
+
+    internal constructor(family: FontFamily, styles: PolyTypography?, pixelText: Boolean) : this(family, styles) {
+        this.pixelText = pixelText
+    }
+}
 
 private fun brandedLogoPath(theme: UITheme): String = PolyTheme.logoOverride ?: theme.branding.logoPath

@@ -21,26 +21,33 @@ internal object FontTheming {
     fun apply(theme: PolyThemeData, fonts: LoadedFonts): PolyThemeData {
         if (theme !is UITheme || fonts.slots.isEmpty()) return theme
         val base = theme.typography.family
-        val text = textFamily(fonts, theme.pixelFont) ?: base
+        val pixel = theme.pixelFont
+        val text = textFamily(fonts, pixel) ?: base
         val display = fonts.family(FontSlot.Display) ?: text
         val mono = fonts.family(FontSlot.Mono) ?: FontFamily.Monospace
-        if (text == base && display == base && mono == FontFamily.Monospace) return theme
-        return theme.copy(typography = UITypography(text, typography(text, display, mono)))
+        if (text === base && display === base && mono === FontFamily.Monospace) return theme
+        return theme.copy(typography = UITypography(text, typography(theme.typography, text, display, mono), pixel))
             .withControlTrackColor(theme.controlTrackColor)
-            .withLightMode(theme.isLight)
+            .withLightModeOf(theme)
     }
 
-    fun typography(text: FontFamily, display: FontFamily, mono: FontFamily): PolyTypography {
-        val plain = PolyTypography(text)
-        return PolyTypography(
-            title = plain.title.copy(fontFamily = display),
-            heading = plain.heading,
-            body = plain.body,
-            label = plain.label,
-            small = plain.small,
-            caption = plain.caption,
-            eyebrow = plain.eyebrow,
-            mono = plain.mono.copy(fontFamily = mono),
-        )
-    }
+    fun typography(source: PolyTypography, text: FontFamily, display: FontFamily, mono: FontFamily): PolyTypography = PolyTypography(
+        title = source.title.copy(fontFamily = display),
+        heading = source.heading.copy(fontFamily = display),
+        body = source.body.copy(fontFamily = text),
+        label = source.label.copy(fontFamily = text),
+        small = source.small.copy(fontFamily = text),
+        caption = source.caption.copy(fontFamily = text),
+        eyebrow = source.eyebrow.copy(fontFamily = text),
+        mono = source.mono.copy(fontFamily = mono),
+        titleSmall = source.titleSmall.copy(fontFamily = display),
+        titleLarge = source.titleLarge.copy(fontFamily = display),
+        display = source.display.copy(fontFamily = display),
+        bodyMedium = source.bodyMedium.copy(fontFamily = text),
+        smallMedium = source.smallMedium.copy(fontFamily = text),
+        headingMedium = source.headingMedium.copy(fontFamily = display),
+        captionMedium = source.captionMedium.copy(fontFamily = text),
+        titleMedium = source.titleMedium.copy(fontFamily = display),
+        labelRegular = source.labelRegular.copy(fontFamily = text),
+    )
 }

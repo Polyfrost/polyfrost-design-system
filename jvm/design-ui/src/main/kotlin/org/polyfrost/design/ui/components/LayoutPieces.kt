@@ -61,8 +61,10 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.internal.themes.resolvedStatus
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.PolyThemeData
+import org.polyfrost.design.ui.theme.UiStatusColors
 import org.polyfrost.design.ui.theme.contrastAgainst
 import org.polyfrost.design.ui.theme.legibleOn
 
@@ -195,6 +197,7 @@ public fun Badge(
     val small = theme.shapes.small
     val badgeShape = shape ?: if (tab) remember(small) { HangingTabShape(small) } else theme.shapes.pill
     val toneColor = badgeToneColor(theme, tone, accent)
+    val toneStatus = badgeStatus(theme, tone)
     val mediaSurface = theme.onMediaShadow.compositeOver(Color.Black)
     val fillOverride = colors?.container ?: Color.Unspecified
     val fill = when {
@@ -203,13 +206,14 @@ public fun Badge(
         overImage -> theme.onMediaShadow
         hairline -> Color.Transparent
         tone == BadgeTone.Neutral -> theme.textColor.copy(alpha = NEUTRAL_FILL_ALPHA)
-        else -> toneColor.copy(alpha = BADGE_FILL_ALPHA)
+        else -> toneStatus?.subtle ?: toneColor.copy(alpha = BADGE_FILL_ALPHA)
     }
     val content = when {
         inkOverride.isSpecified -> inkOverride
         solid && tone == BadgeTone.Accent && fillOverride.isUnspecified -> theme.accentTextColor
         solid && tone == BadgeTone.Neutral && fillOverride.isUnspecified -> theme.textColor
-        solid -> if (Color.White.contrastAgainst(fill) >= SOLID_WHITE_MIN_CONTRAST) Color.White else Color.Black
+        solid && fillOverride.isUnspecified -> solidBadgeContent(theme, tone, fill)
+        solid -> solidInk(fill)
         overImage && hairline && tone != BadgeTone.Neutral -> dotToneColor(theme, tone, accent).legibleOn(mediaSurface)
         overImage -> theme.onMedia
         else -> toneColor
@@ -220,6 +224,7 @@ public fun Badge(
         !hairline -> null
         overImage && tone == BadgeTone.Neutral -> theme.onMedia.copy(alpha = HAIRLINE_MEDIA_ALPHA)
         tone == BadgeTone.Neutral -> theme.borderColor
+        toneStatus != null && !overImage && inkOverride.isUnspecified -> toneStatus.border
         else -> content.copy(alpha = HAIRLINE_TONE_ALPHA)
     }
     val painted =
@@ -245,6 +250,10 @@ public fun Badge(
         if (text.isNotEmpty()) LayoutText(text, textStyle, content, maxLines = 1)
     }
 }
+
+internal fun solidBadgeContent(theme: PolyThemeData, tone: BadgeTone, fill: Color): Color = badgeStatus(theme, tone)?.onSolid ?: solidInk(fill)
+
+private fun solidInk(fill: Color): Color = if (Color.White.contrastAgainst(fill) >= SOLID_WHITE_MIN_CONTRAST) Color.White else Color.Black
 
 private fun solidBadgeFill(theme: PolyThemeData, tone: BadgeTone, accent: Color): Color = when (tone) {
     BadgeTone.Neutral -> theme.chipBackground
@@ -286,7 +295,20 @@ private class HangingTabShape(private val base: Shape) : Shape {
     override fun hashCode(): Int = base.hashCode()
 }
 
-private fun badgeToneColor(theme: PolyThemeData, tone: BadgeTone, accent: Color): Color = when (tone) {
+internal fun badgeStatus(theme: PolyThemeData, tone: BadgeTone): UiStatusColors? {
+    val status = theme.resolvedStatus ?: return null
+    return when (tone) {
+        BadgeTone.Success -> status.success
+        BadgeTone.Warning -> status.warning
+        BadgeTone.Danger -> status.danger
+        BadgeTone.Neutral, BadgeTone.Accent -> null
+    }
+}
+
+internal fun badgeToneColor(theme: PolyThemeData, tone: BadgeTone, accent: Color): Color =
+    badgeStatus(theme, tone)?.text ?: toneFillColor(theme, tone, accent)
+
+private fun toneFillColor(theme: PolyThemeData, tone: BadgeTone, accent: Color): Color = when (tone) {
     BadgeTone.Neutral -> theme.mutedText
     BadgeTone.Accent -> accent.legibleOn(theme.pageSurface)
     BadgeTone.Success -> theme.success
@@ -295,7 +317,7 @@ private fun badgeToneColor(theme: PolyThemeData, tone: BadgeTone, accent: Color)
 }
 
 private fun dotToneColor(theme: PolyThemeData, tone: BadgeTone, accent: Color): Color =
-    if (tone == BadgeTone.Accent) accent else badgeToneColor(theme, tone, accent)
+    if (tone == BadgeTone.Accent) accent else toneFillColor(theme, tone, accent)
 
 @ExperimentalDesignUiApi
 @Composable
