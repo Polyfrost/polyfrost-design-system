@@ -7,6 +7,9 @@ pub const SCROLL_SPEED: f32 = 22.0;
 const POINTER_SLOP: f64 = 0.5;
 const EDGE_SLOP: f32 = 1.0;
 const MEMORY_LIMIT: usize = 64;
+const POINT_INSET: f32 = 0.5;
+pub const LARGE_STEP: u32 = 10;
+pub const REVEAL_MARGIN: f32 = 8.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Roving<Id> {
@@ -23,7 +26,13 @@ pub struct FocusTarget<Id> {
     pub scroller: Option<Id>,
     pub roving: Option<Roving<Id>>,
     pub enabled: bool,
+    pub selected: bool,
     pub radius: f32,
+    pub opens_menu: bool,
+    pub in_submenu: bool,
+    pub menu_depth: u32,
+    pub tab: bool,
+    pub tab_group: Option<Id>,
 }
 
 impl<Id> FocusTarget<Id> {
@@ -36,12 +45,22 @@ impl<Id> FocusTarget<Id> {
             scroller: None,
             roving: None,
             enabled: true,
+            selected: false,
             radius: 0.0,
+            opens_menu: false,
+            in_submenu: false,
+            menu_depth: 0,
+            tab: false,
+            tab_group: None,
         }
     }
 
     fn visible(&self) -> bool {
         self.view.is_none_or(|view| intersects(self.rect, view))
+    }
+
+    fn revealable(&self) -> bool {
+        self.visible() || self.scroller.is_some()
     }
 }
 
@@ -77,11 +96,105 @@ impl<Id: Copy + Eq> NavSnapshot<Id> {
         if inside {
             return None;
         }
-        self.pick_from(None, Direction::Down, &FocusMemory::default())
+        let selected = self
+            .pool(Some(scope), None)
+            .into_iter()
+            .find(|target| target.selected && target.revealable())
+            .map(|target| target.id);
+        selected.or_else(|| self.pick_from(None, Direction::Down, &FocusMemory::default()))
+    }
+
+    pub fn traps(&self, focused: Id) -> bool {
+        let Some(scope) = self.top_scope else {
+            return false;
+        };
+        let inside = self
+            .target(focused)
+            .or(self.focus.as_ref().filter(|focus| focus.id == focused))
+            .is_some_and(|target| target.scope == Some(scope));
+        focused != scope && !inside
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.targets.is_empty() && self.top_scope.is_none()
     }
 
     pub fn target(&self, id: Id) -> Option<&FocusTarget<Id>> {
         self.targets.iter().find(|target| target.id == id)
+    }
+
+    pub fn popup_owner(&self, id: Id) -> Option<Id> {
+        let scope = self.current(id)?.scope?;
+        self.owner(scope)
+    }
+
+    pub fn popup_closer(&self, focused: Id) -> Option<Id> {
+        self.popup_owner(focused).or_else(|| {
+            self.top_scope
+                .filter(|top| *top == focused && self.owner(*top) == Some(focused))
+        })
+    }
+
+    pub fn menu_key(&self, focused: Id, direction: Direction) -> Option<KeyPress> {
+        let target = self
+            .target(focused)
+            .filter(|target| self.top_scope.is_some() && target.scope == self.top_scope)?;
+        match direction {
+            Direction::Right if target.opens_menu => Some(KeyPress::Enter),
+            Direction::Left if target.in_submenu => Some(KeyPress::Escape),
+            _ => None,
+        }
+    }
+
+    pub fn menu_close(&self, focused: Id) -> Option<(Id, u32)> {
+        let target = self
+            .target(focused)
+            .filter(|target| self.top_scope.is_some() && target.scope == self.top_scope)?;
+        if target.opens_menu || target.menu_depth == 0 {
+            return None;
+        }
+        Some((target.scope?, target.menu_depth))
+    }
+
+    pub fn tab_for(&self, focused: Id, action: ControllerAction) -> Option<Id> {
+        let forward = match action {
+            ControllerAction::NextSection => true,
+            ControllerAction::PreviousSection => false,
+            _ => return None,
+        };
+        let current = self
+            .current(focused)
+            .filter(|target| target.scope == self.top_scope)?;
+        let group = current.tab_group?;
+        let at = self
+            .targets
+            .iter()
+            .position(|target| target.id == focused)?;
+        let pool = self.pool(current.scope, None);
+        let tabs: Vec<(usize, Id)> = self
+            .targets
+            .iter()
+            .enumerate()
+            .filter(|(_, target)| target.tab && target.tab_group == Some(group))
+            .filter(|(_, target)| pool.iter().any(|kept| kept.id == target.id))
+            .map(|(index, target)| (index, target.id))
+            .collect();
+        let after = tabs.iter().find(|(index, _)| *index > at);
+        let before = tabs.iter().rev().find(|(index, _)| *index < at);
+        let picked = if forward {
+            after.or(tabs.first())
+        } else {
+            before.or(tabs.last())
+        };
+        picked
+            .map(|(_, id)| *id)
+            .filter(|picked| *picked != focused)
+    }
+
+    fn owner(&self, scope: Id) -> Option<Id> {
+        self.target(scope)
+            .filter(|target| target.scope != Some(scope))
+            .map(|target| target.id)
     }
 
     fn pick_from(
@@ -268,9 +381,6 @@ const fn opposite(direction: Direction) -> Direction {
 pub fn reveal<Id>(target: &FocusTarget<Id>, margin: f32) -> Option<(f32, f32)> {
     target.scroller.as_ref()?;
     let view = target.view?;
-    if !intersects(target.rect, view) {
-        return None;
-    }
     let dx = axis_reveal(
         target.rect.left,
         target.rect.right,
@@ -286,6 +396,11 @@ pub fn reveal<Id>(target: &FocusTarget<Id>, margin: f32) -> Option<(f32, f32)> {
         margin,
     );
     (dx != 0.0 || dy != 0.0).then_some((dx, dy))
+}
+
+pub fn reveal_logical<Id>(target: &FocusTarget<Id>, scale: f32) -> Option<(f32, f32)> {
+    let (dx, dy) = reveal(target, REVEAL_MARGIN * scale)?;
+    Some((dx / scale, dy / scale))
 }
 
 pub fn anchor<Id>(target: &FocusTarget<Id>) -> (f32, f32) {
@@ -328,16 +443,26 @@ pub enum KeyPress {
     Space,
     ArrowLeft,
     ArrowRight,
+    ArrowUp,
+    ArrowDown,
     PageUp,
     PageDown,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Orientation {
+    Horizontal,
+    Vertical,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Key(KeyPress),
+    Keys(KeyPress, u32),
     Focus(Direction),
     Scroll { x: f32, y: f32 },
     Action(ControllerAction),
+    Blur,
 }
 
 const fn toggles(role: Option<A11yRole>) -> bool {
@@ -347,30 +472,189 @@ const fn toggles(role: Option<A11yRole>) -> bool {
     )
 }
 
-pub fn translate(event: ControllerEvent, role: Option<A11yRole>, swap: bool) -> Option<Command> {
+const fn arrow(direction: Direction) -> KeyPress {
+    match direction {
+        Direction::Up => KeyPress::ArrowUp,
+        Direction::Down => KeyPress::ArrowDown,
+        Direction::Left => KeyPress::ArrowLeft,
+        Direction::Right => KeyPress::ArrowRight,
+    }
+}
+
+fn slider_move(direction: Direction, orientation: Option<Orientation>) -> Command {
+    let along = match orientation {
+        Some(Orientation::Horizontal) => matches!(direction, Direction::Left | Direction::Right),
+        Some(Orientation::Vertical) => matches!(direction, Direction::Up | Direction::Down),
+        None => true,
+    };
+    if along {
+        Command::Key(arrow(direction))
+    } else {
+        Command::Focus(direction)
+    }
+}
+
+fn slider_key(direction: Direction, orientation: Option<Orientation>) -> KeyPress {
+    let along = match (orientation, direction) {
+        (Some(Orientation::Horizontal), Direction::Up) => Direction::Right,
+        (Some(Orientation::Horizontal), Direction::Down) => Direction::Left,
+        (Some(Orientation::Vertical), Direction::Right) => Direction::Up,
+        (Some(Orientation::Vertical), Direction::Left) => Direction::Down,
+        _ => direction,
+    };
+    arrow(along)
+}
+
+fn slider_step(increment: bool, orientation: Option<Orientation>) -> Command {
+    let direction = match (orientation, increment) {
+        (None, true) => return Command::Key(KeyPress::PageUp),
+        (None, false) => return Command::Key(KeyPress::PageDown),
+        (Some(Orientation::Horizontal), true) => Direction::Right,
+        (Some(Orientation::Horizontal), false) => Direction::Left,
+        (Some(Orientation::Vertical), true) => Direction::Up,
+        (Some(Orientation::Vertical), false) => Direction::Down,
+    };
+    Command::Keys(arrow(direction), LARGE_STEP)
+}
+
+pub fn translate(
+    event: ControllerEvent,
+    role: Option<A11yRole>,
+    orientation: Option<Orientation>,
+    swap: bool,
+) -> Option<Command> {
     let slider = role == Some(A11yRole::Slider);
     match event {
         ControllerEvent::Device(_) => None,
         ControllerEvent::Scroll { x, y } => Some(Command::Scroll { x, y }),
-        ControllerEvent::Move(direction) => Some(match (slider, direction) {
-            (true, Direction::Left) => Command::Key(KeyPress::ArrowLeft),
-            (true, Direction::Right) => Command::Key(KeyPress::ArrowRight),
-            _ => Command::Focus(direction),
-        }),
+        ControllerEvent::Move(direction) if slider => {
+            Some(Command::Key(slider_key(direction, orientation)))
+        }
+        ControllerEvent::StickMove(direction) if slider => {
+            Some(slider_move(direction, orientation))
+        }
+        ControllerEvent::Move(direction) | ControllerEvent::StickMove(direction) => {
+            Some(Command::Focus(direction))
+        }
         ControllerEvent::Button(button) => {
             if button == confirm_button(swap) {
-                return Some(Command::Key(KeyPress::Enter));
+                return (role != Some(A11yRole::TextField))
+                    .then_some(Command::Key(KeyPress::Enter));
             }
             if button == cancel_button(swap) {
-                return Some(Command::Key(KeyPress::Escape));
+                return Some(if role == Some(A11yRole::TextField) {
+                    Command::Blur
+                } else {
+                    Command::Key(KeyPress::Escape)
+                });
             }
             match button {
                 ControllerButton::North if toggles(role) => Some(Command::Key(KeyPress::Space)),
-                ControllerButton::LeftTrigger if slider => Some(Command::Key(KeyPress::PageDown)),
-                ControllerButton::RightTrigger if slider => Some(Command::Key(KeyPress::PageUp)),
+                ControllerButton::LeftTrigger if slider => Some(slider_step(false, orientation)),
+                ControllerButton::RightTrigger if slider => Some(slider_step(true, orientation)),
                 button => button.action().map(Command::Action),
             }
         }
+    }
+}
+
+pub fn guard(command: Command, trapped: bool) -> Option<Command> {
+    match command {
+        Command::Key(press) | Command::Keys(press, _) if trapped && press != KeyPress::Escape => {
+            None
+        }
+        command => Some(command),
+    }
+}
+
+pub fn free_point(region: Rect, blockers: &[Rect]) -> Option<(f32, f32)> {
+    if region.is_empty() {
+        return None;
+    }
+    let blockers: Vec<Rect> = blockers
+        .iter()
+        .copied()
+        .filter(|blocker| intersects(*blocker, region))
+        .collect();
+    let edges = |start: f32, end: f32, middle: f32, sides: &dyn Fn(&Rect) -> (f32, f32)| {
+        let mut points = vec![middle, start + POINT_INSET, end - POINT_INSET];
+        for blocker in &blockers {
+            let (low, high) = sides(blocker);
+            points.push(low - POINT_INSET);
+            points.push(high + POINT_INSET);
+        }
+        points.retain(|point| *point >= start && *point < end);
+        points
+    };
+    let xs = edges(region.left, region.right, region.center_x(), &|rect| {
+        (rect.left, rect.right)
+    });
+    let ys = edges(region.top, region.bottom, region.center_y(), &|rect| {
+        (rect.top, rect.bottom)
+    });
+    let center = (region.center_x(), region.center_y());
+    xs.iter()
+        .flat_map(|x| ys.iter().map(move |y| (*x, *y)))
+        .filter(|&(x, y)| {
+            !blockers.iter().any(|blocker| {
+                blocker.left <= x && x < blocker.right && blocker.top <= y && y < blocker.bottom
+            })
+        })
+        .min_by(|a, b| {
+            let distance = |point: &(f32, f32)| (point.0 - center.0).hypot(point.1 - center.1);
+            distance(a).total_cmp(&distance(b))
+        })
+}
+
+pub fn scroll_point(region: Rect, blockers: &[Rect], scrollers: &[Rect]) -> Option<(f32, f32)> {
+    let all: Vec<Rect> = blockers.iter().chain(scrollers).copied().collect();
+    free_point(region, &all).or_else(|| free_point(region, blockers))
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScopeHistory<Id> {
+    open: Vec<(Id, Id)>,
+    last: Option<Id>,
+}
+
+impl<Id> Default for ScopeHistory<Id> {
+    fn default() -> Self {
+        Self {
+            open: Vec::new(),
+            last: None,
+        }
+    }
+}
+
+impl<Id: Copy + Eq> ScopeHistory<Id> {
+    pub fn track(&mut self, nav: &NavSnapshot<Id>, open: &[Id]) -> Option<Id> {
+        let focused = nav.focus.map(|focus| focus.id);
+        let mut restore = None;
+        if let Some(closed) = self
+            .open
+            .iter()
+            .position(|(scope, _)| !open.contains(scope))
+        {
+            let opener = self.open[closed].1;
+            self.open.truncate(closed);
+            if focused.is_none() && nav.target(opener).is_some() {
+                restore = Some(opener);
+            }
+        }
+        if let Some(top) = nav.top_scope
+            && !self.open.iter().any(|(scope, _)| *scope == top)
+        {
+            let inside = nav.focus.is_some_and(|focus| focus.scope == Some(top));
+            let opener = if inside { self.last } else { focused };
+            let owned = nav.owner(top);
+            if let Some(opener) = opener.filter(|opener| *opener != top || owned == Some(top)) {
+                self.open.push((top, opener));
+            }
+        }
+        if focused.is_some() {
+            self.last = focused;
+        }
+        restore
     }
 }
 

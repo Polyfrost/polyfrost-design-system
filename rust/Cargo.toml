@@ -2,7 +2,7 @@
 name = "polyfrost-design"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "Polyfrost design tokens, accessibility helpers and controller input for Rust, with an optional Freya 0.5 bridge."
 license-file = "../LICENSE"
 repository = "https://github.com/Polyfrost/polyfrost-design-system"

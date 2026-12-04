@@ -212,3 +212,17 @@ pub fn diff(previous: &PadState, next: &PadState, out: &mut Vec<RawInput>) {
         }
     }
 }
+
+pub fn diff_reports(
+    last: &mut PadState,
+    reports: &[PadState],
+    focused: bool,
+    out: &mut Vec<RawInput>,
+) {
+    for state in reports {
+        if focused {
+            diff(last, state, out);
+        }
+        *last = *state;
+    }
+}

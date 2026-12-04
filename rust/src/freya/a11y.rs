@@ -1,4 +1,4 @@
-use accesskit::{Invalid, Node, Role, Toggled};
+use accesskit::{HasPopup, Invalid, Node, Role, Toggled};
 use freya_core::prelude::{
     AccessibilityExt, AccessibilityId, AccessibilityIdExt, Focus, NavigationMode, Platform,
     WritableUtils,
@@ -144,6 +144,10 @@ pub const fn ring_visible(focus: Focus, text_field: bool) -> bool {
         Some(mode) => focus_visible(mode, text_field),
         None => false,
     }
+}
+
+pub fn mark_submenu(node: &mut Node) {
+    node.set_has_popup(HasPopup::Menu);
 }
 
 pub fn focus_from_controller(id: AccessibilityId) {

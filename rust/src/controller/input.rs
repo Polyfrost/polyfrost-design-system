@@ -1,3 +1,7 @@
+use std::collections::VecDeque;
+use std::future::poll_fn;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::task::{Poll, Waker};
 use std::time::{Duration, Instant};
 
 use crate::controller::{
@@ -10,6 +14,15 @@ use crate::{ControllerButton, ControllerFamily, ProductKind};
 pub use gilrs_source::{InputThread, map_axis, map_button, map_event};
 
 pub const TICK: Duration = Duration::from_millis(16);
+pub const JITTER: f32 = 0.01;
+
+pub fn jitter_drops(previous: Option<f32>, value: f32, other: f32) -> bool {
+    let Some(previous) = previous else {
+        return false;
+    };
+    let engaged = |axis: f32| axis.hypot(other) >= STICK_DEADZONE;
+    value != 0.0 && (value - previous).abs() < JITTER && engaged(previous) == engaged(value)
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Device {
@@ -54,6 +67,14 @@ pub enum RawInput {
 }
 
 impl RawInput {
+    pub fn engaged(&self) -> bool {
+        match *self {
+            RawInput::Button { pressed, .. } => pressed,
+            RawInput::Trigger { value, .. } => value >= TRIGGER_THRESHOLD,
+            RawInput::Axis { value, .. } => value.abs() >= STICK_DEADZONE,
+        }
+    }
+
     pub fn stick(stick: Stick, vertical: bool, value: f32) -> Self {
         let value = if vertical { -value } else { value };
         RawInput::Axis {
@@ -69,6 +90,7 @@ pub enum ControllerEvent {
     Device(Option<Device>),
     Button(ControllerButton),
     Move(Direction),
+    StickMove(Direction),
     Scroll { x: f32, y: f32 },
 }
 
@@ -85,8 +107,19 @@ pub fn scroll_vector(x: f32, y: f32) -> Option<(f32, f32)> {
 #[derive(Clone, Copy, Debug)]
 struct Held {
     direction: Direction,
+    stick: bool,
     since: Instant,
     repeats: u32,
+}
+
+impl Held {
+    const fn event(&self) -> ControllerEvent {
+        if self.stick {
+            ControllerEvent::StickMove(self.direction)
+        } else {
+            ControllerEvent::Move(self.direction)
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -147,7 +180,7 @@ impl InputState {
             let count = repeat_count(now.saturating_duration_since(held.since));
             if count > held.repeats {
                 held.repeats = count;
-                out.push(ControllerEvent::Move(held.direction));
+                out.push(held.event());
             }
         }
         match scroll_vector(self.right.0, self.right.1) {
@@ -164,27 +197,34 @@ impl InputState {
         }
     }
 
-    fn direction(&self) -> Option<Direction> {
-        self.dpad
-            .last()
-            .copied()
-            .or_else(|| stick_direction(self.left.0, self.left.1))
+    fn direction(&self) -> Option<(Direction, bool)> {
+        match self.dpad.last() {
+            Some(direction) => Some((*direction, false)),
+            None => stick_direction(self.left.0, self.left.1).map(|direction| (direction, true)),
+        }
     }
 
     fn update_held(&mut self, now: Instant, out: &mut Vec<ControllerEvent>) {
-        let Some(direction) = self.direction() else {
+        let Some((direction, stick)) = self.direction() else {
             self.held = None;
             return;
         };
-        if self.held.is_some_and(|held| held.direction == direction) {
+        if let Some(held) = self
+            .held
+            .as_mut()
+            .filter(|held| held.direction == direction)
+        {
+            held.stick = stick;
             return;
         }
-        self.held = Some(Held {
+        let held = Held {
             direction,
+            stick,
             since: now,
             repeats: 0,
-        });
-        out.push(ControllerEvent::Move(direction));
+        };
+        self.held = Some(held);
+        out.push(held.event());
     }
 }
 
@@ -246,7 +286,11 @@ impl Pump {
             return;
         }
         if self.active != Some(source) {
+            if !input.engaged() {
+                return;
+            }
             self.active = Some(source);
+            self.state = InputState::default();
             out.push(ControllerEvent::Device(Some(device())));
         }
         self.state.feed(input, now, out);
@@ -259,17 +303,102 @@ impl Pump {
     }
 }
 
+#[derive(Default)]
+struct Queue {
+    events: VecDeque<ControllerEvent>,
+    generation: u64,
+    waker: Option<Waker>,
+}
+
+#[derive(Default)]
+pub struct EventQueue {
+    queue: Mutex<Queue>,
+}
+
+pub struct EventSender {
+    queue: Weak<EventQueue>,
+    generation: u64,
+}
+
+impl EventQueue {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Queue> {
+        self.queue.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn sender(self: &Arc<Self>) -> EventSender {
+        EventSender {
+            queue: Arc::downgrade(self),
+            generation: self.lock().generation,
+        }
+    }
+
+    pub fn retire(&self) {
+        let mut queue = self.lock();
+        queue.generation = queue.generation.wrapping_add(1);
+        queue.events.clear();
+    }
+
+    pub fn try_next(&self) -> Option<ControllerEvent> {
+        self.lock().events.pop_front()
+    }
+
+    pub async fn next(&self) -> ControllerEvent {
+        poll_fn(|cx| {
+            let mut queue = self.lock();
+            match queue.events.pop_front() {
+                Some(event) => Poll::Ready(event),
+                None => {
+                    queue.waker = Some(cx.waker().clone());
+                    Poll::Pending
+                }
+            }
+        })
+        .await
+    }
+}
+
+impl EventSender {
+    pub fn send(&self, event: ControllerEvent) -> bool {
+        let Some(queue) = self.queue.upgrade() else {
+            return false;
+        };
+        let waker = {
+            let mut inbox = queue.lock();
+            if inbox.generation != self.generation {
+                return false;
+            }
+            inbox.events.push_back(event);
+            inbox.waker.take()
+        };
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+        true
+    }
+}
+
 #[cfg(feature = "gilrs")]
 mod gilrs_source {
     use std::io;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
+    use std::thread::Builder;
     use std::time::Instant;
 
-    use gilrs::{Axis, Button, EventType, GamepadId, Gilrs};
+    use gilrs::ev::filter::axis_dpad_to_button;
+    use gilrs::ev::state::AxisData;
+    use gilrs::{Axis, Button, Event, EventType, Filter, GamepadId, Gilrs, GilrsBuilder};
 
-    use super::{ControllerEvent, Device, Pump, RawInput, Source, Stick, TICK};
+    use super::{ControllerEvent, Device, Pump, RawInput, Source, Stick, TICK, jitter_drops};
     use crate::ControllerButton;
+    #[cfg(all(windows, feature = "hid"))]
+    use crate::controller::hid::{PadChange, SonyReader};
+    #[cfg(all(windows, feature = "hid"))]
+    use crate::controller::sony::SONY_VENDOR;
 
     pub fn map_button(button: Button) -> Option<ControllerButton> {
         Some(match button {
@@ -340,7 +469,7 @@ mod gilrs_source {
         ) -> io::Result<Self> {
             let stop = Arc::new(AtomicBool::new(false));
             let flag = stop.clone();
-            std::thread::Builder::new()
+            Builder::new()
                 .name("controller-input".to_owned())
                 .spawn(move || run(emit, &flag, &focused))?;
             Ok(Self { stop })
@@ -367,26 +496,26 @@ mod gilrs_source {
     }
 
     #[cfg(all(windows, feature = "hid"))]
-    fn gilrs_has_sony(gilrs: &Gilrs) -> bool {
+    fn gilrs_sony_products(gilrs: &Gilrs) -> Vec<u16> {
         gilrs
             .gamepads()
-            .any(|(_, gamepad)| gamepad.vendor_id() == Some(crate::controller::sony::SONY_VENDOR))
+            .filter(|(_, gamepad)| gamepad.vendor_id() == Some(SONY_VENDOR))
+            .filter_map(|(_, gamepad)| gamepad.product_id())
+            .collect()
     }
 
     #[cfg(all(windows, feature = "hid"))]
     fn poll_hid(
-        reader: &mut crate::controller::hid::SonyReader,
+        reader: &mut SonyReader,
         gilrs: &Gilrs,
         pump: &mut Pump,
         inputs: &mut Vec<RawInput>,
         out: &mut Vec<ControllerEvent>,
     ) {
-        use crate::controller::hid::PadChange;
-        use crate::controller::sony::SONY_VENDOR;
-
         let now = Instant::now();
         let sony = |product| Device::from_ids(Some(SONY_VENDOR), Some(product));
-        match reader.poll(now, gilrs_has_sony(gilrs), pump.focused(), inputs) {
+        let seen = gilrs_sony_products(gilrs);
+        match reader.poll(now, &seen, pump.focused(), inputs) {
             Some(PadChange::Opened(product)) => {
                 pump.connected(Source::Hid(product), sony(product), out)
             }
@@ -403,11 +532,55 @@ mod gilrs_source {
         inputs.clear();
     }
 
+    const fn partner(axis: Axis) -> Option<Axis> {
+        match axis {
+            Axis::LeftStickX => Some(Axis::LeftStickY),
+            Axis::LeftStickY => Some(Axis::LeftStickX),
+            Axis::RightStickX => Some(Axis::RightStickY),
+            Axis::RightStickY => Some(Axis::RightStickX),
+            _ => None,
+        }
+    }
+
+    fn jitter(event: Option<Event>, gilrs: &mut Gilrs) -> Option<Event> {
+        let Some(Event {
+            id,
+            event: EventType::AxisChanged(axis, value, code),
+            ..
+        }) = event
+        else {
+            return event;
+        };
+        let gamepad = gilrs.gamepad(id);
+        let previous = gamepad.state().axis_data(code).map(AxisData::value);
+        let other = partner(axis)
+            .and_then(|partner| gamepad.axis_data(partner))
+            .map_or(0.0, AxisData::value);
+        if jitter_drops(previous, value, other) {
+            Some(Event::new(id, EventType::Dropped))
+        } else {
+            event
+        }
+    }
+
+    fn next_event(gilrs: &mut Gilrs) -> Option<Event> {
+        let event = gilrs
+            .next_event_blocking(Some(TICK))
+            .filter_ev(&axis_dpad_to_button, gilrs)
+            .filter_ev(&jitter, gilrs)
+            .filter(|event| !event.is_dropped())?;
+        gilrs.update(&event);
+        Some(event)
+    }
+
     fn run(mut emit: impl FnMut(ControllerEvent) -> bool, stop: &AtomicBool, focused: &AtomicBool) {
-        let Ok(mut gilrs) = Gilrs::new() else {
+        let built = GilrsBuilder::new()
+            .with_default_filters(false)
+            .set_update_state(false)
+            .build();
+        let Ok(mut gilrs) = built else {
             return;
         };
-
         let mut pump = Pump::default();
         let mut out = vec![ControllerEvent::Device(None)];
         if let Some((source, device)) = gilrs_fallback(&gilrs, None) {
@@ -415,13 +588,13 @@ mod gilrs_source {
             pump.connected(source, device, &mut out);
         }
         #[cfg(all(windows, feature = "hid"))]
-        let mut reader = crate::controller::hid::SonyReader::new();
+        let mut reader = SonyReader::new();
         #[cfg(all(windows, feature = "hid"))]
         let mut inputs = Vec::new();
 
         while !stop.load(Ordering::Relaxed) {
             pump.set_focused(focused.load(Ordering::Relaxed));
-            if let Some(event) = gilrs.next_event_blocking(Some(TICK)) {
+            if let Some(event) = next_event(&mut gilrs) {
                 let now = Instant::now();
                 let source = Source::Gilrs(event.id.into());
                 match event.event {
@@ -447,6 +620,7 @@ mod gilrs_source {
             }
             #[cfg(all(windows, feature = "hid"))]
             poll_hid(&mut reader, &gilrs, &mut pump, &mut inputs, &mut out);
+            gilrs.inc();
             pump.tick(Instant::now(), &mut out);
             for event in out.drain(..) {
                 if !emit(event) {

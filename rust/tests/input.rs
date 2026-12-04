@@ -2,7 +2,8 @@ use std::time::{Duration, Instant};
 
 use polyfrost_design::ControllerButton;
 use polyfrost_design::controller::input::{
-    ControllerEvent, Device, InputState, Pump, RawInput, Source, Stick, TICK, scroll_vector,
+    ControllerEvent, Device, EventQueue, InputState, JITTER, Pump, RawInput, Source, Stick, TICK,
+    jitter_drops, scroll_vector,
 };
 use polyfrost_design::controller::{
     REPEAT_DELAY_MS, REPEAT_INTERVAL_MS, STICK_DEADZONE, TRIGGER_THRESHOLD,
@@ -163,13 +164,13 @@ fn left_stick_respects_deadzone() {
     assert!(feed(&mut state, left(false, STICK_DEADZONE * 0.5), now).is_empty());
     assert_eq!(
         feed(&mut state, left(false, 0.9), now),
-        vec![ControllerEvent::Move(Direction::Right)]
+        vec![ControllerEvent::StickMove(Direction::Right)]
     );
     assert!(feed(&mut state, left(false, 0.95), now).is_empty());
     assert!(feed(&mut state, left(false, 0.0), now).is_empty());
     assert_eq!(
         feed(&mut state, left(true, -0.9), now),
-        vec![ControllerEvent::Move(Direction::Up)]
+        vec![ControllerEvent::StickMove(Direction::Up)]
     );
 }
 
@@ -324,4 +325,165 @@ fn disconnecting_the_active_pad_falls_back() {
     out.clear();
     pump.disconnected(Source::Gilrs(1), None, &mut out);
     assert_eq!(out, vec![ControllerEvent::Device(None)]);
+}
+
+#[test]
+fn switching_pads_drops_the_old_pads_held_input() {
+    let mut pump = Pump::default();
+    let start = Instant::now();
+    let mut out = Vec::new();
+    pump.input(
+        Source::Gilrs(0),
+        Device::default,
+        press(ControllerButton::DpadDown),
+        start,
+        &mut out,
+    );
+    pump.input(
+        Source::Gilrs(0),
+        Device::default,
+        right(true, 1.0),
+        start,
+        &mut out,
+    );
+    pump.input(
+        Source::Gilrs(0),
+        Device::default,
+        RawInput::Trigger {
+            button: ControllerButton::LeftTrigger,
+            value: 1.0,
+        },
+        start,
+        &mut out,
+    );
+    out.clear();
+    pump.input(
+        Source::Hid(0x0ce6),
+        pad,
+        press(ControllerButton::South),
+        start,
+        &mut out,
+    );
+    pump.input(
+        Source::Hid(0x0ce6),
+        pad,
+        RawInput::Trigger {
+            button: ControllerButton::LeftTrigger,
+            value: 1.0,
+        },
+        start,
+        &mut out,
+    );
+    pump.tick(start + Duration::from_secs(2), &mut out);
+    assert_eq!(
+        out,
+        vec![
+            ControllerEvent::Device(Some(pad())),
+            ControllerEvent::Button(ControllerButton::South),
+            ControllerEvent::Button(ControllerButton::LeftTrigger),
+        ]
+    );
+}
+
+#[test]
+fn resting_noise_from_another_pad_does_not_take_over() {
+    let mut pump = Pump::default();
+    let now = Instant::now();
+    let mut out = Vec::new();
+    pump.connected(Source::Gilrs(0), Device::default(), &mut out);
+    out.clear();
+    let noise = STICK_DEADZONE * 0.5;
+    pump.input(Source::Gilrs(1), pad, left(false, noise), now, &mut out);
+    pump.input(Source::Gilrs(1), pad, right(true, noise), now, &mut out);
+    pump.input(
+        Source::Gilrs(1),
+        pad,
+        RawInput::Trigger {
+            button: ControllerButton::RightTrigger,
+            value: TRIGGER_THRESHOLD * 0.5,
+        },
+        now,
+        &mut out,
+    );
+    pump.input(
+        Source::Gilrs(1),
+        pad,
+        release(ControllerButton::South),
+        now,
+        &mut out,
+    );
+    assert!(out.is_empty());
+    pump.input(Source::Gilrs(1), pad, left(false, 0.9), now, &mut out);
+    assert_eq!(
+        out,
+        vec![
+            ControllerEvent::Device(Some(pad())),
+            ControllerEvent::StickMove(Direction::Right),
+        ]
+    );
+}
+
+#[test]
+fn a_retired_queue_drops_queued_and_late_events() {
+    let queue = EventQueue::new();
+    let sender = queue.sender();
+    assert!(sender.send(ControllerEvent::Device(Some(pad()))));
+    queue.retire();
+    assert_eq!(queue.try_next(), None);
+    assert!(!sender.send(ControllerEvent::Button(ControllerButton::South)));
+    assert_eq!(queue.try_next(), None);
+    let fresh = queue.sender();
+    assert!(fresh.send(ControllerEvent::Button(ControllerButton::East)));
+    assert_eq!(
+        queue.try_next(),
+        Some(ControllerEvent::Button(ControllerButton::East))
+    );
+}
+
+#[test]
+fn a_dropped_queue_stops_its_senders() {
+    let queue = EventQueue::new();
+    let sender = queue.sender();
+    drop(queue);
+    assert!(!sender.send(ControllerEvent::Button(ControllerButton::South)));
+}
+
+#[test]
+fn jitter_never_hides_a_deadzone_crossing() {
+    assert!(!jitter_drops(Some(0.121), 0.119, 0.0));
+    assert!(!jitter_drops(Some(0.119), 0.121, 0.0));
+    assert!(!jitter_drops(Some(-0.121), -0.119, 0.0));
+    assert!(!jitter_drops(Some(0.1), 0.095, 0.07));
+    assert!(jitter_drops(Some(0.5), 0.5 + JITTER * 0.5, 0.0));
+    assert!(jitter_drops(Some(0.05), 0.052, 0.0));
+    assert!(!jitter_drops(Some(0.005), 0.0, 0.0));
+    assert!(!jitter_drops(None, 0.3, 0.0));
+}
+
+#[test]
+fn stick_moves_stay_apart_from_dpad_moves() {
+    let mut state = InputState::default();
+    let now = Instant::now();
+    assert_eq!(
+        feed(&mut state, left(false, 0.9), now),
+        vec![ControllerEvent::StickMove(Direction::Right)]
+    );
+    assert_eq!(
+        feed(&mut state, press(ControllerButton::DpadRight), now),
+        Vec::new()
+    );
+    let later = now + Duration::from_millis(REPEAT_DELAY_MS);
+    assert_eq!(
+        tick(&mut state, later),
+        vec![ControllerEvent::Move(Direction::Right)]
+    );
+    assert_eq!(
+        feed(&mut state, release(ControllerButton::DpadRight), later),
+        Vec::new()
+    );
+    let next = later + Duration::from_millis(REPEAT_INTERVAL_MS);
+    assert_eq!(
+        tick(&mut state, next),
+        vec![ControllerEvent::StickMove(Direction::Right)]
+    );
 }

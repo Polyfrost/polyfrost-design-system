@@ -5,7 +5,8 @@ mod motion;
 mod ring;
 
 pub use a11y::{
-    A11yExt, PressableExt, focus_from_controller, input_mode, ring_visible, write_node,
+    A11yExt, PressableExt, focus_from_controller, input_mode, mark_submenu, ring_visible,
+    write_node,
 };
 pub use live::{Announce, live_region, use_announcer};
 pub use motion::{apply_motion, sync_clock};

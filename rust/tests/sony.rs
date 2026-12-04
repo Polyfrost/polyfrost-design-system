@@ -2,7 +2,7 @@ use polyfrost_design::ControllerButton;
 use polyfrost_design::ControllerButton as B;
 use polyfrost_design::controller::STICK_DEADZONE;
 use polyfrost_design::controller::input::{RawInput, Stick};
-use polyfrost_design::controller::sony::{Bus, PadState, diff, parse, supported};
+use polyfrost_design::controller::sony::{Bus, PadState, diff, diff_reports, parse, supported};
 
 const DUALSENSE: u16 = 0x0ce6;
 const DS4: u16 = 0x05c4;
@@ -210,4 +210,39 @@ fn set_presses_and_releases_one_button() {
     state.set(B::Start, true);
     state.set(B::North, false);
     assert_eq!(buttons(&state), vec![B::Start]);
+}
+
+#[test]
+fn every_buffered_report_is_diffed_in_order() {
+    let mut pressed = PadState::default();
+    pressed.set(B::South, true);
+    let released = PadState::default();
+    let mut last = PadState::default();
+    let mut out = Vec::new();
+    diff_reports(&mut last, &[pressed, released], true, &mut out);
+    assert_eq!(
+        out,
+        vec![
+            RawInput::Button {
+                button: B::South,
+                pressed: true,
+            },
+            RawInput::Button {
+                button: B::South,
+                pressed: false,
+            },
+        ]
+    );
+    assert_eq!(last, released);
+}
+
+#[test]
+fn unfocused_reports_only_track_the_state() {
+    let mut pressed = PadState::default();
+    pressed.set(B::South, true);
+    let mut last = PadState::default();
+    let mut out = Vec::new();
+    diff_reports(&mut last, &[pressed], false, &mut out);
+    assert!(out.is_empty());
+    assert_eq!(last, pressed);
 }

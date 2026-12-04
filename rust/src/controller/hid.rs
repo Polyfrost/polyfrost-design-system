@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use hidapi::{BusType, DeviceInfo, HidApi, HidDevice};
 
 use crate::controller::input::RawInput;
-use crate::controller::sony::{Bus, PadState, SONY_VENDOR, diff, parse, supported};
+use crate::controller::sony::{Bus, PadState, SONY_VENDOR, diff_reports, parse, supported};
 
 const SCAN_INTERVAL: Duration = Duration::from_secs(2);
 const REPORT_LEN: usize = 128;
@@ -59,24 +59,22 @@ impl SonyReader {
     pub fn poll(
         &mut self,
         now: Instant,
-        skip: bool,
+        seen: &[u16],
         focused: bool,
         out: &mut Vec<RawInput>,
     ) -> Option<PadChange> {
-        if skip {
-            return self.close();
+        match &self.pad {
+            Some(pad) if seen.contains(&pad.product) => self.close(),
+            Some(_) => self.read(focused, out),
+            None => self.scan(now, seen),
         }
-        if self.pad.is_none() {
-            return self.scan(now);
-        }
-        self.read(focused, out)
     }
 
     fn close(&mut self) -> Option<PadChange> {
         self.pad.take().map(|pad| PadChange::Closed(pad.product))
     }
 
-    fn scan(&mut self, now: Instant) -> Option<PadChange> {
+    fn scan(&mut self, now: Instant, seen: &[u16]) -> Option<PadChange> {
         if self.unavailable || self.next_scan.is_some_and(|next| now < next) {
             return None;
         }
@@ -100,6 +98,7 @@ impl SonyReader {
         let mut candidates: Vec<&DeviceInfo> = api
             .device_list()
             .filter(|info| info.vendor_id() == SONY_VENDOR && supported(info.product_id()))
+            .filter(|info| !seen.contains(&info.product_id()))
             .collect();
         candidates.sort_by_key(|info| !preferred(info));
         let opened = candidates.into_iter().find_map(|info| {
@@ -123,27 +122,18 @@ impl SonyReader {
     fn read(&mut self, focused: bool, out: &mut Vec<RawInput>) -> Option<PadChange> {
         let pad = self.pad.as_mut()?;
         let mut buffer = [0u8; REPORT_LEN];
-        let mut latest = None;
+        let mut reports = Vec::new();
         loop {
             match pad.device.read(&mut buffer) {
                 Ok(0) => break,
-                Ok(len) => {
-                    if let Some(state) = parse(&buffer[..len], pad.product, pad.bus) {
-                        latest = Some(state);
-                    }
-                }
+                Ok(len) => reports.extend(parse(&buffer[..len], pad.product, pad.bus)),
                 Err(_) => {
                     self.next_scan = None;
                     return self.close();
                 }
             }
         }
-        if let Some(state) = latest {
-            if focused {
-                diff(&pad.last, &state, out);
-            }
-            pad.last = state;
-        }
+        diff_reports(&mut pad.last, &reports, focused, out);
         None
     }
 }

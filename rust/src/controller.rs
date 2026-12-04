@@ -1,5 +1,8 @@
 use std::time::Duration;
 
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
+
 use crate::controller::input::Device;
 use crate::spatial::Direction;
 
@@ -19,7 +22,7 @@ pub const FALLBACK_FAMILY: ControllerFamily = ControllerFamily::Xbox;
 pub const VIRTUAL_GAMEPADS: [(u16, u16); 1] = [(0x28de, 0x11ff)];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum ControllerButton {
     South,
     East,
@@ -127,7 +130,7 @@ impl ControllerButton {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum ControllerAxis {
     Dpad,
     LeftStick,
@@ -158,7 +161,7 @@ impl ControllerAxis {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
 pub enum ControllerAction {
     Activate,
@@ -195,7 +198,7 @@ impl ControllerAction {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
 pub enum ControllerFamily {
     Xbox,
@@ -237,7 +240,7 @@ impl ControllerFamily {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
 pub enum ProductKind {
     #[cfg_attr(feature = "serde", serde(rename = "dualshock4"))]
@@ -286,7 +289,7 @@ impl ProductKind {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "kebab-case"))]
 pub enum GlyphSetting {
     #[default]
@@ -477,14 +480,15 @@ pub struct Glyphs {
 
 impl Glyphs {
     pub fn resolve(setting: GlyphSetting, swap: Option<bool>, device: Option<Device>) -> Self {
-        let family = setting.resolve(device.and_then(|device| device.family));
+        let detected = device.and_then(|device| device.family);
+        let family = setting.resolve(detected);
         let kind = device
             .and_then(|device| device.kind)
             .filter(|kind| kind.family() == family);
         Self {
             family,
             kind,
-            swap: swap_confirm_cancel(family, swap),
+            swap: swap_confirm_cancel(detected.unwrap_or(family), swap),
         }
     }
 

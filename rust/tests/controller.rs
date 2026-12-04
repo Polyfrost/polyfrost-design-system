@@ -141,3 +141,20 @@ fn nintendo_swaps_by_default_unless_overridden() {
     let forced = Glyphs::resolve(GlyphSetting::Xbox, Some(true), None);
     assert_eq!(forced.label(PromptButton::Confirm), "B");
 }
+
+#[test]
+fn the_default_swap_follows_the_pad_not_the_glyphs() {
+    let xbox = device(ControllerFamily::Xbox, None);
+    let nintendo = device(ControllerFamily::Nintendo, None);
+    let shown_nintendo = Glyphs::resolve(GlyphSetting::Nintendo, None, xbox);
+    assert_eq!(shown_nintendo.family, ControllerFamily::Nintendo);
+    assert!(!shown_nintendo.swap);
+    assert_eq!(
+        shown_nintendo.button(PromptButton::Confirm),
+        ControllerButton::South
+    );
+    assert!(Glyphs::resolve(GlyphSetting::Xbox, None, nintendo).swap);
+    assert!(Glyphs::resolve(GlyphSetting::Nintendo, None, None).swap);
+    assert!(Glyphs::resolve(GlyphSetting::Nintendo, None, Some(Device::default())).swap);
+    assert!(!Glyphs::resolve(GlyphSetting::Xbox, None, Some(Device::default())).swap);
+}
