@@ -104,6 +104,9 @@ function inputs(ctx: ThemeContext): Input[] {
         }
     }
     add("seeds-only polyglass alpha seeds", file("glass-alpha-seeds", "polyglass", "dark", { seeds: { ...SEEDS.dark, background: "#0E1116CC", surface: "#171B22FF" }, glass: 60 }));
+    add("seeds-only polyglass translucent seeds", file("glass-translucent-seeds", "polyglass", "dark", { seeds: { background: "#0E1116CC", surface: "#171B2280", text: "#E6E9EF" } }));
+    add("seeds-only polyglass text only", file("glass-text-only", "polyglass", "dark", { seeds: { text: "#FFFFFF" } }));
+    add("seeds-only polyglass translucent text", file("glass-translucent-text", "polyglass", "dark", { seeds: { text: "#FFFFFF80" } }));
     add("mixed midnight", midnight);
     add("mixed midnight high contrast", midnight, true);
     add("mixed pixel light", file("mixed-pixel", "pixel", "light", { seeds: { background: "#C6C6C6", surface: "#DADADA", accent: "#3C8527" }, tokens: { "accent.ring": "#000000" }, shape: { "radius-scale": 0.25 } }));
@@ -114,16 +117,29 @@ function inputs(ctx: ThemeContext): Input[] {
     const grey = file("fallback-grey", "polyfrost", "dark", { seeds: { background: "#767676", surface: "#7A7A7A", text: "#808080", accent: "#7C7C7C" } });
     add("fallback low contrast", grey);
     add("fallback low contrast high contrast", grey, true);
+    for (const mode of MODES) add(`fallback low contrast polyglass ${mode} high contrast`, file(`grey-glass-${mode}`, "polyglass", mode, { seeds: { background: "#767676", surface: "#767676" } }), true);
+    add("fallback low contrast border both ways", file("border-both-ways", "polyfrost", "dark", { seeds: { background: "#000000", surface: "#777777", border: "#555555" } }));
     const custom = file("custom-hc", "polyglass", "light", { seeds: { accent: "#2563EB" }, "high-contrast": { "text.primary": "#000000", "text.secondary": "#1A1A1A", "border.control": "#000000" } });
     add("high-contrast-object off", custom);
     add("high-contrast-object on", custom, true);
     add("high-contrast accent dropped", file("dim-accent", "polyfrost", "dark", { seeds: { accent: "#1A2030" } }), true);
     add("high-contrast accent kept", file("bright-accent", "polyfrost", "dark", { seeds: { accent: "#4C8DFF" } }), true);
+    add("high-contrast pressed label", file("pressed-label", "polyfrost", "dark", { seeds: { accent: "#999999", warning: "#FFA908" } }), true);
+    add("high-contrast unreadable label", file("grey-label", "polyfrost", "dark", { tokens: { "status.danger.on-solid": "#777777", "accent.on-solid": "#808080" } }), true);
+    add("high-contrast disabled text", file("black-text", "polyfrost", "dark", { seeds: { background: "#000000", surface: "#000000", text: "#000000" } }), true);
+    add("contrast report translucent well", file("white-well", "polyglass", "dark", { tokens: { "bg.page": "#000000", "bg.well": "#FFFFFF" } }));
+    add("contrast report translucent fill", file("clear-fill", "polyfrost", "dark", { tokens: { "accent.solid": "#00000000", "accent.on-solid": "#FFFFFF", "bg.surface": "#FFFFFF" } }));
+    add("contrast report status hover", file("hover-fill", "polyfrost", "dark", { tokens: { "state.fill-hover": "#FFFFFF", "status.danger.solid": "#000000", "status.danger.on-solid": "#FFFFFF" } }));
 
     const oneconfig = [
         { name: "oc1 polyglass dark", id: "ocean", value: { v: 1, name: "Ocean", base: "polyglass", light: false, c: { bg: "#FF0E1116", surface: "#FF171B22", text: "#FFE6E9EF", text2: "#B3E6E9EF", border: "#1FFFFFFF", accent: "#FF4C8DFF" }, corners: "soft", glass: 40 } },
         { name: "oc1 polyfrosted light", id: "paper", value: { v: 1, name: "Paper", base: "polyfrosted", light: true, c: { bg: "#FFF4F5F8", surface: "#FFFFFFFF", text: "#FF15181E", text2: "#FF4A5160", border: "#FFD5D9E0" }, corners: "rounded", glass: 50 } },
         { name: "oc1 minecraft dark", id: "blocky", value: { v: 1, name: "Blocky", base: "minecraft", light: false, c: { bg: "#FF1E1E1E", surface: "#FF2B2B2B", text: "#FFFFFFFF", text2: "#FFAAAAAA", border: "#FF555555", accent: "#FF55FF55" }, corners: "square", glass: 0 } },
+        { name: "oc1 polyfrosted minecraft font", id: "paper-pixel", value: { v: 1, name: "Paper Pixel", base: "polyfrosted", light: true, c: { bg: "#FFF4F5F8", surface: "#FFFFFFFF", text: "#FF15181E", text2: "#FF4A5160", border: "#FFD5D9E0" }, corners: "rounded", glass: 50, font: "minecraft" } },
+        { name: "oc1 minecraft poppins font", id: "blocky-smooth", value: { v: 1, name: "Blocky Smooth", base: "minecraft", light: false, c: { bg: "#FF1E1E1E", surface: "#FF2B2B2B", text: "#FFFFFFFF", text2: "#FFAAAAAA", border: "#FF555555" }, corners: "square", glass: 0, font: "Poppins" } },
+        { name: "oc1 polyglass picked fonts", id: "ocean-fonts", value: { v: 1, name: "Ocean Fonts", base: "polyglass", light: false, c: { bg: "#FF0E1116", surface: "#FF171B22", text: "#FFE6E9EF", text2: "#B3E6E9EF", border: "#1FFFFFFF" }, corners: "soft", glass: 40, font: "poppins", fonts: { mono: { family: "Fira Code" }, sans: { family: "Inter", "size-adjust": 1.1 }, pixel: { family: "Unused Pixel" }, body: { family: "Comic Sans MS" } } } },
+        { name: "oc1 polyfrosted pixel text pick over legacy font", id: "paper-fonts", value: { v: 1, name: "Paper Fonts", base: "polyfrosted", light: true, c: { bg: "#FFF4F5F8", surface: "#FFFFFFFF", text: "#FF15181E", text2: "#FF4A5160", border: "#FFD5D9E0" }, corners: "rounded", glass: 50, font: "minecraft", fonts: { pixel: { family: "Inter" }, sans: { family: "Unused Sans" }, display: { family: "Poppins", "size-adjust": 0.9 } } } },
+        { name: "oc1 minecraft sans text pick over legacy font", id: "blocky-fonts", value: { v: 1, name: "Blocky Fonts", base: "minecraft", light: false, c: { bg: "#FF1E1E1E", surface: "#FF2B2B2B", text: "#FFFFFFFF", text2: "#FFAAAAAA", border: "#FF555555" }, corners: "square", glass: 0, font: "poppins", fonts: { sans: { family: "Inter", "size-adjust": 1.2 }, pixel: { family: "Unused Pixel" }, mono: { family: "Fira Code" } } } },
     ];
     for (const o of oneconfig) {
         const code = oc1Code(o.value);

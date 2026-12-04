@@ -2,10 +2,12 @@ use std::collections::BTreeMap;
 
 use miniz_oxide::deflate::compress_to_vec_zlib;
 use miniz_oxide::inflate::{TINFLStatus, decompress_to_vec_zlib_with_limit};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, from_str};
 
 use super::rules::{ShareRules, rules};
-use super::{Color, SeedColor, ThemeError, ThemeFile, validate_theme};
+use super::{
+    Color, FONT_SLOTS, FontSlot, FontSlotName, SeedColor, ThemeError, ThemeFile, validate_theme,
+};
 
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -80,7 +82,7 @@ fn unpack(code: &str, rule: &ShareRules) -> Result<Value, ThemeError> {
             code_error("The code is not valid deflate data.".into())
         }
     })?;
-    serde_json::from_str(&String::from_utf8_lossy(&json))
+    from_str(&String::from_utf8_lossy(&json))
         .map_err(|_| code_error("The code does not hold valid JSON.".into()))
 }
 
@@ -99,6 +101,12 @@ pub(super) fn encode(theme: &ThemeFile) -> Result<String, ThemeError> {
     theme.validate()?;
     let rule = &rules().share;
     let json = without_font_files(theme.to_value()).to_string();
+    if json.len() > rule.max_json_bytes {
+        return Err(code_error(format!(
+            "The theme is too large to share. The limit is {} bytes.",
+            rule.max_json_bytes
+        )));
+    }
     let code = format!(
         "{}{}",
         rule.prefix,
@@ -115,27 +123,67 @@ pub(super) fn decode(code: &str) -> Result<ThemeFile, ThemeError> {
     ThemeFile::from_value(&theme)
 }
 
+fn is_control(c: char) -> bool {
+    let code = c as u32;
+    code <= 0x1F || (0x7F..=0x9F).contains(&code)
+}
+
+fn cut(text: &str, max_length: usize) -> String {
+    let units: Vec<u16> = text.trim().encode_utf16().take(max_length).collect();
+    String::from_utf16_lossy(&units).trim().to_owned()
+}
+
 fn clean_name(raw: &str) -> String {
     let rule = &rules().oc1;
-    let control = |c: char| {
-        let code = c as u32;
-        code <= 0x1F || (0x7F..=0x9F).contains(&code)
-    };
     let kept: String = raw
         .chars()
-        .filter(|c| !rule.name_remove.contains(c) && !(rule.name_remove_control && control(*c)))
+        .filter(|c| !rule.name_remove.contains(c) && !(rule.name_remove_control && is_control(*c)))
         .collect();
-    let units: Vec<u16> = kept
-        .trim()
-        .encode_utf16()
-        .take(rule.name_max_length)
-        .collect();
-    let name = String::from_utf16_lossy(&units).trim().to_owned();
+    let name = cut(&kept, rule.name_max_length);
     if name.is_empty() {
         rule.name_default.clone()
     } else {
         name
     }
+}
+
+fn oc1_fonts(raw: Option<&Value>) -> BTreeMap<FontSlotName, FontSlot> {
+    let rule = &rules().oc1;
+    let Some(raw) = raw.and_then(Value::as_object) else {
+        return BTreeMap::new();
+    };
+    FONT_SLOTS
+        .into_iter()
+        .filter_map(|slot| {
+            let entry = raw.get(slot.name())?.as_object()?;
+            let kept: String = entry
+                .get("family")?
+                .as_str()?
+                .chars()
+                .filter(|c| !is_control(*c))
+                .collect();
+            let family = cut(&kept, rule.font_family_max_length);
+            if family.is_empty() {
+                return None;
+            }
+            let size_adjust = entry
+                .get("size-adjust")
+                .and_then(Value::as_f64)
+                .filter(|s| s.is_finite())
+                .map(|s| {
+                    s.min(rule.font_size_adjust_max)
+                        .max(rule.font_size_adjust_min)
+                });
+            Some((
+                slot,
+                FontSlot {
+                    family,
+                    size_adjust,
+                    ..FontSlot::default()
+                },
+            ))
+        })
+        .collect()
 }
 
 fn is_argb(text: &str) -> bool {
@@ -222,6 +270,36 @@ pub(super) fn import_oc1(code: &str, id: &str) -> Result<ThemeFile, ThemeError> 
         raw.min(rule.glass_max).max(rule.glass_min)
     });
 
+    let native = base.as_deref().and_then(|b| rule.font_native.get(b));
+    let font = root
+        .get("font")
+        .and_then(Value::as_str)
+        .map(str::to_lowercase)
+        .filter(|f| rule.font_families.contains_key(f))
+        .or_else(|| native.cloned());
+    let picked = oc1_fonts(root.get("fonts"));
+    let mut fonts: BTreeMap<FontSlotName, FontSlot> = rule
+        .font_keep_slots
+        .iter()
+        .filter_map(|slot| Some((*slot, picked.get(slot)?.clone())))
+        .collect();
+    let legacy = font
+        .as_ref()
+        .filter(|f| Some(*f) != native)
+        .and_then(|f| rule.font_families.get(f))
+        .map(|family| FontSlot {
+            family: family.clone(),
+            ..FontSlot::default()
+        });
+    let text = font
+        .as_ref()
+        .and_then(|f| rule.font_text_slots.get(f))
+        .and_then(|slot| picked.get(slot).cloned())
+        .or(legacy);
+    if let (Some(text), Some(slot)) = (text, rule.font_slots.get(&style)) {
+        fonts.insert(*slot, text);
+    }
+
     let theme = ThemeFile {
         schema: None,
         id: id.to_owned(),
@@ -234,7 +312,7 @@ pub(super) fn import_oc1(code: &str, id: &str) -> Result<ThemeFile, ThemeError> 
         high_contrast: BTreeMap::new(),
         radius_scale: rule.corners.get(&corners).copied(),
         glass,
-        fonts: BTreeMap::new(),
+        fonts,
         apps: Map::new(),
     };
     let problems = validate_theme(&theme.to_value());

@@ -81,8 +81,8 @@ test("text sets the text colors and the state overlays at the base alphas", () =
         const style = id === "dark" ? "polyfrost" : "polyglass";
         const resolved = resolveTheme(theme({ style, mode: base.scheme, seeds: { text: "#E6E9EF" } }), ctx).colors;
         assert.equal(resolved["text.primary"], "#E6E9EF");
-        assert.equal(resolved["text.secondary"], mix("#E6E9EF", base.colors["bg.page"], 0.35));
-        assert.equal(resolved["text.disabled"], mix("#E6E9EF", base.colors["bg.page"], 0.6));
+        assert.equal(resolved["text.secondary"], mix("#E6E9EF", base.colors["bg.page"].slice(0, 7), 0.35));
+        assert.equal(resolved["text.disabled"], mix("#E6E9EF", base.colors["bg.page"].slice(0, 7), 0.6));
         for (const key of ["state.fill-hover", "state.fill-pressed"]) assert.equal(resolved[key], base.colors[key], key);
         for (const key of ["state.hover", "state.pressed"]) {
             assert.equal(resolved[key], withAlpha("#E6E9EF", parseHex(base.colors[key]).a), key);
@@ -357,6 +357,34 @@ test("the alpha of seeded PolyGlass backgrounds changes only the backgrounds", (
     }
 });
 
+test("on PolyGlass, every background a seed with alpha sets takes that alpha before glass", () => {
+    for (const [style, mode] of glassBases) {
+        const resolved = resolveTheme(theme({ style, mode, seeds: { background: "#0E1116CC", surface: "#171B2280", text: "#E6E9EF" } }), ctx).colors;
+        for (const key of ctx.rules.glass.baseAlpha.background) assert.equal(alphaByte(resolved[key]), 0xcc, `${mode} ${key}`);
+        for (const key of ctx.rules.glass.baseAlpha.surface) assert.equal(alphaByte(resolved[key]), 0x80, `${mode} ${key}`);
+        const half = resolveTheme(theme({ style, mode, seeds: { surface: "#171B2280" }, glass: 50 }), ctx).colors;
+        for (const key of ctx.rules.glass.baseAlpha.surface) assert.equal(alphaByte(half[key]), 0xc0, `${mode} ${key} at glass 50`);
+    }
+});
+
+test("on PolyGlass, text made from the background is opaque whether the background is seeded or not", () => {
+    for (const [style, mode] of glassBases) {
+        for (const seeds of [{ text: "#FFFFFF" }, { text: "#FFFFFF", background: "#0E1116CC" }, { text: "#FFFFFF", background: "#0E1116" }]) {
+            const resolved = resolveTheme(theme({ style, mode, seeds }), ctx).colors;
+            for (const key of ["text.secondary", "text.disabled"]) assert.equal(alphaByte(resolved[key]), 255, `${mode} ${JSON.stringify(seeds)} ${key}`);
+        }
+    }
+});
+
+test("a translucent text seed keeps the base alpha of the state overlays", () => {
+    for (const [style, mode, id] of bases) {
+        const base = builtIn(id).colors;
+        const resolved = resolveTheme(theme({ style, mode, seeds: { text: "#FFFFFF80" } }), ctx).colors;
+        assert.equal(resolved["text.primary"], "#FFFFFF80");
+        for (const key of ["state.hover", "state.pressed"]) assert.equal(alphaByte(resolved[key]), alphaByte(base[key]), `${id} ${key}`);
+    }
+});
+
 test("background and surface seeds outside PolyGlass stay as written", () => {
     for (const [style, mode] of bases.filter(([s]) => s !== "polyglass")) {
         const resolved = resolveTheme(theme({ style, mode, seeds: { background: "#0E1116", surface: "#171B22" } }), ctx).colors;
@@ -439,6 +467,29 @@ test("high contrast falls back to the base value when 7:1 can't be met", () => {
     assert.equal(resolved.colors["text.primary"], builtIn("dark").colors["text.primary"]);
 });
 
+test("high contrast moves backgrounds no text reads on until the text reaches 7:1", () => {
+    for (const [style, mode] of bases) {
+        for (const seeds of [{ background: "#767676", surface: "#767676" }, { background: "#767676", surface: "#767676", text: "#FFFFFF" }, { background: "#777777", surface: "#757575", text: "#808080" }]) {
+            const c = resolveTheme(theme({ style, mode, seeds }), ctx, { highContrast: true }).colors;
+            const bgs = BACKGROUNDS.map((k) => c[k]);
+            for (const key of ["text.primary", "text.secondary", "text.link"]) {
+                for (const bg of bgs) assert.ok(ratio(c[key], bg) >= 7, `${style} ${mode} ${JSON.stringify(seeds)} ${key} on ${bg}: ${ratio(c[key], bg)}`);
+            }
+            for (const s of STATUSES) for (const bg of bgs) assert.ok(ratio(c[`status.${s}.text`], bg) >= 7, `${style} ${mode} ${s} text on ${bg}`);
+            for (const bg of bgs) assert.ok(ratio(c["border.control"], bg) >= 3, `${style} ${mode} border.control on ${bg}`);
+        }
+    }
+});
+
+test("high contrast leaves backgrounds alone when the text already reads on them", () => {
+    for (const [style, mode] of bases) {
+        const file = theme({ style, mode, seeds: { background: mode === "dark" ? "#0E1116" : "#F4F5F8", surface: mode === "dark" ? "#171B22" : "#FFFFFF" } });
+        const hc = resolveTheme(file, ctx, { highContrast: true }).colors;
+        const solid = resolveTheme(style === "polyglass" ? { ...file, glass: 0 } : file, ctx).colors;
+        for (const key of BACKGROUNDS) assert.equal(hc[key], solid[key], `${style} ${mode} ${key}`);
+    }
+});
+
 test("a custom high-contrast object goes on top of the derived colors", () => {
     const file = theme({ seeds: { text: "#A0A0A0" }, "high-contrast": { "text.primary": "#ffffff", "border.control": "#FFFFFF" } });
     const normal = resolveTheme(file, ctx);
@@ -457,7 +508,7 @@ test("high contrast keeps a custom accent only if it reads at 3:1 on the page", 
     const base = builtIn("dark").colors;
     const kept = resolveTheme(theme({ seeds: { accent: "#4C8DFF" } }), ctx, { highContrast: true }).colors;
     assert.notEqual(kept["accent.solid"], base["accent.solid"]);
-    assert.equal(kept["accent.solid"], readable("#4C8DFF", [kept["accent.on-solid"]], 7, ctx.rules.color.readableStep));
+    assert.equal(kept["accent.solid"], fillForLabel("#4C8DFF", [base["state.fill-hover"], base["state.fill-pressed"]], 7, ctx.rules.color.readableStep, kept["accent.on-solid"]));
     const dropped = resolveTheme(theme({ seeds: { accent: "#1A2030" } }), ctx, { highContrast: true }).colors;
     assert.equal(dropped["accent.solid"], builtIn("dark-hc").colors["accent.solid"]);
     assert.equal(dropped["accent.on-solid"], base["accent.on-solid"]);
@@ -482,6 +533,59 @@ test("the contrast report flags unreadable text and still resolves", () => {
     assert.equal(resolved.colors["text.primary"], "#505050");
 });
 
+const fails = (resolved: ReturnType<typeof resolveTheme>, fg: string, bg: string) =>
+    contrastReport(resolved, ctx).some((c) => c.fg === fg && c.bg === bg && c.ratio + 1e-9 < c.minimum);
+
+test("the contrast report measures text on a translucent theme's well against the well", () => {
+    const resolved = resolveTheme(theme({ style: "polyglass", mode: "dark", tokens: { "bg.page": "#000000", "bg.well": "#FFFFFF" } }), ctx);
+    assert.equal(resolved.translucent, true);
+    assert.ok(fails(resolved, "text.primary", "bg.well"));
+    assert.ok(!fails(resolved, "text.primary", "bg.page"));
+});
+
+test("the contrast report measures a translucent fill over the backgrounds it sits on", () => {
+    const resolved = resolveTheme(theme({ tokens: { "accent.solid": "#00000000", "accent.on-solid": "#FFFFFF", "bg.surface": "#FFFFFF" } }), ctx);
+    assert.ok(fails(resolved, "accent.on-solid", "accent.solid"));
+    assert.ok(fails(resolved, "accent.on-solid", "accent.solid+fill-pressed"));
+});
+
+const fillStates = (c: Record<string, string>, fill: string) => [c[`${fill}.solid`], ...["fill-hover", "fill-pressed"].map((o) => flatten(c[`state.${o}`], c[`${fill}.solid`]))];
+
+test("high contrast makes a label readable on the resting, hovered and pressed fill", () => {
+    for (const [style, mode] of bases) {
+        for (const seed of ["#999999", "#FFA908", "#30A46C"]) {
+            const c = resolveTheme(theme({ style, mode, seeds: { accent: seed, warning: seed } }), ctx, { highContrast: true }).colors;
+            for (const fill of ["accent", "status.warning"]) {
+                for (const state of fillStates(c, fill)) assert.ok(ratio(c[`${fill}.on-solid`], state) >= 7, `${style} ${mode} ${seed} ${fill} on ${state}: ${ratio(c[`${fill}.on-solid`], state)}`);
+            }
+        }
+    }
+});
+
+test("high contrast replaces a label no fill can make readable", () => {
+    for (const [style, mode] of bases) {
+        const c = resolveTheme(theme({ style, mode, tokens: { "status.danger.on-solid": "#777777", "accent.on-solid": "#808080" } }), ctx, { highContrast: true }).colors;
+        for (const fill of ["accent", "status.danger"]) {
+            for (const state of fillStates(c, fill)) assert.ok(ratio(c[`${fill}.on-solid`], state) >= 7, `${style} ${mode} ${fill} on ${state}: ${ratio(c[`${fill}.on-solid`], state)}`);
+        }
+    }
+});
+
+test("high contrast keeps a label that already reads on every state of its fill", () => {
+    const c = resolveTheme(theme({ tokens: { "status.danger.on-solid": "#FFFFFE" } }), ctx, { highContrast: true }).colors;
+    assert.equal(c["status.danger.on-solid"], "#FFFFFE");
+});
+
+test("high contrast derives disabled text from the corrected primary text", () => {
+    for (const [style, mode] of bases) {
+        const file = theme({ style, mode, seeds: { background: "#000000", surface: "#000000", text: "#000000" } });
+        const c = resolveTheme(file, ctx, { highContrast: true }).colors;
+        const base = resolveTheme(theme({ style, mode }), ctx).colors;
+        assert.equal(c["text.disabled"], withAlpha(c["text.primary"], parseHex(base["text.disabled"]).a), `${style} ${mode}`);
+        assert.notEqual(c["text.disabled"], resolveTheme(file, ctx).colors["text.disabled"]);
+    }
+});
+
 test("the shared cases cover every kind of input and match the resolver", () => {
     const json = themeCases(ctx);
     assert.equal(themeCases(ctx), json);
@@ -493,6 +597,8 @@ test("the shared cases cover every kind of input and match the resolver", () => 
     for (const kind of ["seeds-only", "tokens-only", "mixed", "fallback", "high-contrast", "high-contrast-object", "oc1", "pt1"]) {
         assert.ok(names.some((n) => n.startsWith(kind)), `no ${kind} case`);
     }
+    for (const slot of ["sans", "pixel"]) assert.ok(data.cases.some((c: any) => c.oc1 && c.theme.fonts?.[slot]), `no OC1 case with a ${slot} font`);
+    assert.ok(data.cases.some((c: any) => c.oc1 && Object.values(c.theme.fonts ?? {}).some((f: any) => f["size-adjust"] !== undefined)), "no OC1 case with a font size adjust");
     const alphaSeeds = data.cases.find((c: any) => c.name === "seeds-only polyglass alpha seeds");
     assert.ok(alphaSeeds && alphaSeeds.theme.seeds.background.length === 9 && alphaSeeds.theme.seeds.surface.length === 9, "no PolyGlass case with alpha seeds");
     for (const mode of ["dark", "light"]) {
@@ -534,6 +640,12 @@ test("the shared cases cover every kind of input and match the resolver", () => 
     const derived = (c: any) => c.highContrast && !c.theme["high-contrast"] && plain(c);
     assert.ok(!names.some((n) => n.startsWith("limit")), "a limit case is left");
     assert.ok(names.includes("seeds-only mid red danger") && names.includes("seeds-only mid blue accent"));
-    assert.deepEqual(failingIn((c) => !c.expected.translucent && !c.name.startsWith("fallback low contrast"), () => true), []);
+    for (const name of ["seeds-only polyglass translucent seeds", "seeds-only polyglass text only", "seeds-only polyglass translucent text", "fallback low contrast polyglass dark high contrast", "fallback low contrast polyglass light high contrast", "fallback low contrast border both ways", "contrast report translucent well", "contrast report translucent fill", "contrast report status hover", "high-contrast pressed label", "high-contrast unreadable label", "high-contrast disabled text"]) {
+        assert.ok(names.includes(name), `no ${name} case`);
+    }
+    assert.deepEqual(failingIn((c) => !c.expected.translucent && !c.name.startsWith("fallback low contrast") && !c.name.startsWith("contrast report"), () => true), []);
+    for (const [name, fg, bg] of [["contrast report translucent well", "text.primary", "bg.well"], ["contrast report translucent fill", "accent.on-solid", "accent.solid"], ["contrast report status hover", "status.danger.on-solid", "status.danger.solid+fill-hover"]]) {
+        assert.ok(failingIn((c) => c.name === name, (f) => f.fg === fg && f.bg === bg).length > 0, `${name} does not flag ${fg} on ${bg}`);
+    }
     assert.deepEqual(failingIn(derived, (f) => f.fg.endsWith("on-solid") && f.minimum === 7), []);
 });

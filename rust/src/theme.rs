@@ -4,9 +4,12 @@ mod rules;
 mod share;
 
 use std::collections::BTreeMap;
+use std::error::Error;
 use std::fmt;
 
-use serde_json::{Map, Value};
+use serde::de::Error as DeError;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::{Map, Value, from_str};
 
 use crate::{Color, Scheme, themes};
 use math::Rgba;
@@ -152,18 +155,42 @@ pub struct FontSlot {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SeedColor {
-    pub color: Color,
-    pub has_alpha: bool,
+    color: Color,
+    has_alpha: bool,
 }
 
 impl SeedColor {
+    pub const fn rgb(color: Color) -> Self {
+        Self {
+            color: color.with_alpha(255),
+            has_alpha: false,
+        }
+    }
+
+    pub const fn rgba(color: Color) -> Self {
+        Self {
+            color,
+            has_alpha: true,
+        }
+    }
+
+    pub const fn color(self) -> Color {
+        self.color
+    }
+
+    pub const fn has_alpha(self) -> bool {
+        self.has_alpha
+    }
+
     pub fn from_hex(value: &str) -> Option<Self> {
         if !is_color(value) {
             return None;
         }
-        Some(Self {
-            color: Color::from_hex(value)?,
-            has_alpha: value.len() == 9,
+        let color = Color::from_hex(value)?;
+        Some(if value.len() == 9 {
+            Self::rgba(color)
+        } else {
+            Self::rgb(color)
         })
     }
 
@@ -179,9 +206,10 @@ impl SeedColor {
 
 impl From<Color> for SeedColor {
     fn from(color: Color) -> Self {
-        Self {
-            color,
-            has_alpha: color.a != 255,
+        if color.a == 255 {
+            Self::rgb(color)
+        } else {
+            Self::rgba(color)
         }
     }
 }
@@ -226,7 +254,7 @@ impl fmt::Display for ThemeError {
     }
 }
 
-impl std::error::Error for ThemeError {}
+impl Error for ThemeError {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ThemeColors {
@@ -307,6 +335,11 @@ impl ResolvedTheme {
             );
             push(
                 &format!("status.{s}.on-solid"),
+                &format!("status.{s}.solid+fill-hover"),
+                4.5,
+            );
+            push(
+                &format!("status.{s}.on-solid"),
                 &format!("status.{s}.solid+fill-pressed"),
                 4.5,
             );
@@ -349,7 +382,10 @@ impl ResolvedTheme {
                 let on =
                     |key: &str| math::to_hex(math::composite(math::parse(colors.at(key)), page));
                 BTreeMap::from([
-                    ("bg.well", math::to_hex(page)),
+                    (
+                        "bg.well",
+                        math::to_hex(math::composite(floor("bg.well", window), back)),
+                    ),
                     ("bg.page", math::to_hex(page)),
                     (
                         "bg.chrome",
@@ -366,28 +402,33 @@ impl ResolvedTheme {
             .collect()
     }
 
-    fn background(&self, key: &str, surfaces: &BTreeMap<&'static str, Color>) -> Color {
+    fn backgrounds(&self, key: &str, surfaces: &BTreeMap<&'static str, Color>) -> Vec<Color> {
         if let Some(color) = surfaces.get(key) {
-            return *color;
+            return vec![*color];
         }
         let (base, overlay) = match key.split_once('+') {
             Some((base, overlay)) => (base, Some(overlay)),
             None => (key, None),
         };
-        let under = if key.ends_with(".subtle") {
-            math::parse(surfaces["bg.surface"])
+        let color = math::parse(self.colors.at(base));
+        let unders: &[&str] = if key.ends_with(".subtle") {
+            &["bg.surface"]
         } else {
-            math::parse(Color::BLACK)
+            &BACKGROUNDS
         };
-        let mut color = math::parse(self.colors.at(base));
-        if color.a < 1.0 {
-            color = math::composite(color, under);
-        }
-        if let Some(overlay) = overlay {
-            let state = math::parse(self.colors.at(&format!("state.{overlay}")));
-            color = math::composite(state, color);
-        }
-        math::to_hex(color)
+        let fills: Vec<Rgba> = if color.a < 1.0 {
+            unders
+                .iter()
+                .map(|k| math::composite(color, math::parse(surfaces[k])))
+                .collect()
+        } else {
+            vec![color]
+        };
+        let state = overlay.map(|o| math::parse(self.colors.at(&format!("state.{o}"))));
+        fills
+            .into_iter()
+            .map(|fill| math::to_hex(state.map_or(fill, |s| math::composite(s, fill))))
+            .collect()
     }
 
     pub fn contrast_report(&self) -> Vec<ContrastCheck> {
@@ -397,10 +438,8 @@ impl ResolvedTheme {
             .map(|(fg, bg, minimum)| {
                 let ratio = worlds
                     .iter()
-                    .map(|surfaces| {
-                        let back = math::parse(self.background(&bg, surfaces));
-                        math::contrast(math::parse(self.colors.at(&fg)), back)
-                    })
+                    .flat_map(|surfaces| self.backgrounds(&bg, surfaces))
+                    .map(|back| math::contrast(math::parse(self.colors.at(&fg)), math::parse(back)))
                     .fold(f64::INFINITY, f64::min);
                 ContrastCheck {
                     fg,
@@ -775,8 +814,7 @@ impl FontSlot {
 
 impl ThemeFile {
     pub fn from_json(text: &str) -> Result<Self, ThemeError> {
-        let value: Value =
-            serde_json::from_str(text).map_err(|err| ThemeError::Json(err.to_string()))?;
+        let value: Value = from_str(text).map_err(|err| ThemeError::Json(err.to_string()))?;
         Self::from_value(&value)
     }
 
@@ -903,6 +941,7 @@ impl ThemeFile {
         let rules = rules();
         let base = rules.base(self.style, self.mode);
         let base_colors = token_colors(&base.colors);
+        let glass_style = rules.glass.styles.contains(&self.style);
         let mut env = Env {
             seeds: &self.seeds,
             base: base_colors,
@@ -910,6 +949,16 @@ impl ThemeFile {
             mode: self.mode,
             style: self.style,
             color: &rules.color,
+            rgb_seeds: if glass_style {
+                rules
+                    .glass
+                    .base_alpha
+                    .iter()
+                    .map(|(seed, _)| seed.as_str())
+                    .collect()
+            } else {
+                Vec::new()
+            },
         };
         env.apply_rules(rules);
         let set = |tokens: &mut [Color; 42], map: &BTreeMap<String, Color>| {
@@ -919,14 +968,18 @@ impl ThemeFile {
                 }
             }
         };
-        let glass_style = rules.glass.styles.contains(&self.style);
         if glass_style {
             for (seed, keys) in &rules.glass.base_alpha {
-                if self.seeds.get(seed).is_none_or(|s| s.has_alpha) {
+                let Some(seed) = self.seeds.get(seed) else {
                     continue;
-                }
+                };
                 for key in keys {
-                    env.tokens[*key] = env.tokens[*key].with_alpha(base_colors[*key].a);
+                    let alpha = if seed.has_alpha() {
+                        seed.color().a
+                    } else {
+                        base_colors[*key].a
+                    };
+                    env.tokens[*key] = env.tokens[*key].with_alpha(alpha);
                 }
             }
         }
@@ -986,15 +1039,15 @@ impl ThemeFile {
     }
 }
 
-impl serde::Serialize for ThemeFile {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serde::Serialize::serialize(&self.to_value(), serializer)
+impl Serialize for ThemeFile {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.to_value().serialize(serializer)
     }
 }
 
-impl<'de> serde::Deserialize<'de> for ThemeFile {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = <Value as serde::Deserialize>::deserialize(deserializer)?;
-        Self::from_value(&value).map_err(serde::de::Error::custom)
+impl<'de> Deserialize<'de> for ThemeFile {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        Self::from_value(&value).map_err(DeError::custom)
     }
 }

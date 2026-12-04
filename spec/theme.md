@@ -1,6 +1,6 @@
 # Theme format
 
-Every Polyfrost app reads themes in this format, so a theme made in OneClient opens in OneConfig and the other way round. The website uses only the built-in themes, stored in the same format.
+This is the theme format of the Polyfrost design system. Its Kotlin, Rust and TypeScript code reads, checks and shares themes in it. OneConfig still saves its themes as `OC1.` codes. Those codes import into this format (see Share codes), but there is no way back yet, so OneConfig can't open a theme made in this format. The website uses only the built-in themes, stored in the same format.
 
 ## Goals
 
@@ -8,7 +8,7 @@ Every Polyfrost app reads themes in this format, so a theme made in OneClient op
 - A theme can be small. Five colors are enough; everything else is worked out from them.
 - Kotlin, Rust and TypeScript resolve a theme to the same values, checked by shared test cases.
 - A theme with unreadable text still loads, with a warning. The high contrast setting always gives readable text.
-- Themes can be shared as a short code that fits in a chat message.
+- Themes can be shared as a text code of up to 4096 characters.
 
 ## Theme file
 
@@ -66,7 +66,7 @@ Colors are `#RRGGBB` or `#RRGGBBAA`.
 Every app does the same steps in the same order:
 
 1. Start from the built-in theme for `style` and `mode`.
-2. Apply the seeds through the rules below. On PolyGlass, seeded backgrounds then take the base theme's alpha (see Seeds).
+2. Apply the seeds through the rules below. On PolyGlass, seeded backgrounds then get their alpha (see Seeds).
 3. Apply `tokens`.
 4. Apply `shape`, `glass` and fonts. Glass scales the `bg.*` tokens left by steps 2 and 3. With high contrast on, glass counts as 0 here, so those tokens come out opaque before the high contrast step runs. The styles, the token list and the 100 reference are in the `glass` section of the rules data. An alpha byte of 255 is written as `#RRGGBB`.
 5. If high contrast is on, apply the high contrast step.
@@ -78,13 +78,13 @@ The rules live in the design system as data. The generator writes test cases (se
 
 ## Seeds
 
-All mixing happens in OKLCH. `mix(a, b, t)` moves `t` of the way from `a` to `b`. "Readable on X" means the color is lightened or darkened in OKLCH lightness only, keeping its hue, until it reaches the contrast target against X; if it can't, it falls back to the base theme's value.
+All mixing happens in OKLCH. `mix(a, b, t)` moves `t` of the way from `a` to `b`. "Readable on X" means the color is lightened or darkened in OKLCH lightness only, keeping its hue, until it reaches the contrast target against X. It first tries the direction that suits the first background it fails on, then the other one. If neither works, it falls back to the base theme's value.
 
 | Seed | Sets |
 |---|---|
 | `background` | `bg.page`; `bg.well` = mix toward black (dark) or white (light) by 4% |
 | `surface` | `bg.surface`; `bg.chrome` = mix(background, surface, 0.25); `bg.control` = mix(surface, text, 0.06); `bg.overlay` = mix(surface, text, 0.03) |
-| `text` | `text.primary`; `text.secondary` = mix(text, background, 0.35) unless set; `text.disabled` = mix(text, background, 0.6); `state.hover` and `state.pressed` = text at the base theme's alpha values. `state.fill-*` keep the base theme's values, since they darken colored fills. |
+| `text` | `text.primary`; `text.secondary` = mix(text, background, 0.35) unless set; `text.disabled` = mix(text, background, 0.6); `state.hover` and `state.pressed` = text flattened over the background, at the base theme's alpha values, so a see-through text seed doesn't change them. `state.fill-*` keep the base theme's values, since they darken colored fills. |
 | `text-secondary` | `text.secondary` |
 | `border` | `border.subtle`; `border.control` = mix(border, text, 0.3), made readable at 3:1 on every background controls sit on |
 | `accent` | `accent.solid`, `border.selected`; `accent.on-solid` = black or white, whichever reads better on the fill at rest, hovered and pressed; `accent.ring` = accent readable on `bg.page` at 3:1, except in the `pixel` style, which keeps its white or black ring; `text.link` = accent readable at 4.5:1 on every background text can sit on |
@@ -92,13 +92,13 @@ All mixing happens in OKLCH. `mix(a, b, t)` moves `t` of the way from `a` to `b`
 
 When neither black nor white reaches 4.5:1 on an accent or status fill in all three states, the fill's lightness moves away from the better label until it does.
 
-On PolyGlass, a `background` or `surface` seed written as `#RRGGBB` gives each background it sets the base theme's alpha byte for that token: `background` sets `bg.page` and `bg.well`, `surface` sets `bg.surface`, `bg.chrome`, `bg.control` and `bg.overlay`. A seed written as `#RRGGBBAA` keeps its own alpha, so `#RRGGBBFF` stays opaque. This runs right after the seed rules and before `tokens`, and `glass` then scales the result. Text, border and status colors made from these seeds keep their values, since contrast is measured against a background's color, not its alpha. The lists are the `glass.baseAlpha` section of the rules data. Other styles keep seeds as written.
+On PolyGlass, the `background` and `surface` seeds count as opaque in every formula, whether they are set or left out, so their alpha never leaks into text, border or status colors. Contrast is measured against a background's color, not its alpha. After the seed rules, each background a seed sets gets one alpha byte: `background` sets `bg.page` and `bg.well`, `surface` sets `bg.surface`, `bg.chrome`, `bg.control` and `bg.overlay`. A seed written as `#RRGGBB` gives each of them the base theme's alpha byte for that token. A seed written as `#RRGGBBAA` gives all of them its own alpha, so `#RRGGBBFF` stays opaque. This runs before `tokens`, and `glass` then scales the result. The lists are the `glass.baseAlpha` section of the rules data. Other styles keep seeds as written.
 
 Seeds left out keep the base theme's values. If `background` or `surface` is seeded, the text, link and border tokens that came from the base theme still go through the same "readable on" step as seeded ones, so they stay readable on the new backgrounds. `scrim` and the shadow tokens always come from the base theme.
 
 ## Contrast
 
-Custom themes get the same contrast checks as the built-in ones. A custom theme that fails still loads. The theme picker lists the failing pairs, and the editor can offer "Fix contrast", which runs the "readable on" step on each failing text color.
+Custom themes get the same contrast checks as the built-in ones. A see-through fill is measured over every background it can sit on, and the worst result counts. A custom theme that fails still loads. The theme picker lists the failing pairs, and the editor can offer "Fix contrast", which runs the "readable on" step on each failing text color.
 
 ## High contrast
 
@@ -106,15 +106,24 @@ When the user turns on high contrast, or the OS asks for it:
 
 - Built-in themes switch to their `-hc` variant.
 - The app derives high contrast colors for a custom theme, then applies the theme's own `high-contrast` object on top if it has one. That object has the same shape as `tokens`.
-- The derivation: text colors are pushed to 7:1 and borders to 3:1, translucent ones first flattened over the surface they sit on. Accent and status fills are darkened, or lightened under dark labels, until their `on-solid` label reaches 7:1. The focus ring uses `focus.ring-high-contrast`, and glass is turned off, so the translucent `bg.*` tokens are opaque.
+- The derivation: `text.primary` is pushed to 7:1 on every background. If no color can get there, it falls back to the base theme's value, and each background it doesn't reach 7:1 on is lightened or darkened until it does. Then the other text colors are pushed to 7:1 and borders to 3:1 on the final backgrounds, translucent ones first flattened over the surface they sit on. If status text can't reach 7:1 on both its `subtle` fill and every background, it still reaches 7:1 on every background. Accent and status fills are darkened, or lightened under dark labels, until their `on-solid` label reaches 7:1 at rest, hovered and pressed. If no fill gets that label there, the fill moves for black or white text instead, and the label is lightened or darkened until it reads on all three. `text.disabled` becomes `text.primary` at the base theme's disabled alpha. The focus ring uses `focus.ring-high-contrast`, and glass is turned off, so the translucent `bg.*` tokens are opaque.
 
 A user-picked accent is ignored on built-in themes. A custom theme keeps its accent if it reaches 3:1 against `bg.page`.
 
 ## Share codes
 
-A share code is `PT1.` followed by the theme JSON, minified, deflated and encoded as base64url without padding. It holds font family names but never font files. Codes over 4096 characters are rejected.
+A share code is `PT1.` followed by the theme JSON, minified, deflated and encoded as base64url without padding. It holds font family names but never font files. Codes over 4096 characters are rejected, and so is theme JSON over 65536 bytes. Apps refuse to make a code for such a theme, since no app would open it.
 
 OneConfig's `OC1.` codes import too. They convert to `style` (`POLYFROSTED` to `polyfrost`, `POLYGLASS` to `polyglass`, `MINECRAFT` to `pixel`), `mode`, the color seeds (with the accent when the code has one), `shape.radius-scale` from the corners preset, and `glass`.
+
+The OC1 `font` (`poppins` or `minecraft`) only matters when it isn't the base's own font, which is Minecraft for `MINECRAFT` and Poppins for the others. Then the import sets the style's text slot to that font's family: `fonts.sans` for `polyfrost` and `polyglass`, `fonts.pixel` for `pixel`. A missing or unknown font counts as the base's own font, as it does in OneConfig. The mapping is in the `oc1.font` section of the rules data.
+
+Newer OneConfig codes also hold a `fonts` object, keyed by slot name (`sans`, `display`, `mono` or `pixel`). Each entry has a `family` and an optional `size-adjust`. The import uses the same entries OneConfig uses:
+
+- `display` and `mono` go into the same slots.
+- The text entry depends on the OC1 `font`, not the base: `pixel` when the font is `minecraft`, `sans` otherwise. It goes into the style's text slot (`fonts.sans` for `polyfrost` and `polyglass`, `fonts.pixel` for `pixel`) and wins over the legacy `font` there. The other one of `sans` and `pixel` is ignored, as it is in OneConfig.
+
+Entries are cleaned the way OneConfig cleans them. The import skips unknown slots, entries that aren't objects, and families that are blank. It removes control characters from a family, trims it and cuts it to 64 characters. It clamps `size-adjust` to 0.75 to 1.25 and leaves out one that isn't a number. These limits and slot mappings are in the `oc1.fonts` section of the rules data.
 
 ## Fonts
 

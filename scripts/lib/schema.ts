@@ -91,7 +91,7 @@ export function validateSchema(schema: JsonSchema, value: unknown): string[] {
                         continue;
                     }
                 }
-                if (key in properties) check(properties[key] as JsonSchema, item, [...path, key], out);
+                if (Object.hasOwn(properties, key)) check(properties[key] as JsonSchema, item, [...path, key], out);
                 else if (node.additionalProperties === false) out.push(`${at}: "${key}" is not allowed.`);
                 else if (isObject(node.additionalProperties)) check(node.additionalProperties, item, [...path, key], out);
             }

@@ -25,6 +25,7 @@ function pairs(theme: Theme): [string, string, number][] {
     for (const s of STATUSES) {
         list.push([`status.${s}.text`, `status.${s}.subtle`, text]);
         list.push([`status.${s}.on-solid`, `status.${s}.solid`, text]);
+        list.push([`status.${s}.on-solid`, `status.${s}.solid+fill-hover`, 4.5]);
         list.push([`status.${s}.on-solid`, `status.${s}.solid+fill-pressed`, 4.5]);
     }
     list.push(["accent.on-solid", "accent.solid", text]);
@@ -55,7 +56,7 @@ function backdrops(theme: Theme, set: TokenSet): Record<string, string>[] {
         const page = composite(floor("bg.page", set.number(`glass.${s}.floor.window`)), back);
         const on = (key: string) => toHex(composite(parseHex(theme.colors[key]), page));
         return {
-            "bg.well": toHex(page),
+            "bg.well": toHex(composite(floor("bg.well", set.number(`glass.${s}.floor.window`)), back)),
             "bg.page": toHex(page),
             "bg.chrome": toHex(composite(floor("bg.chrome", set.number(`glass.${s}.floor.sidebar`)), page)),
             "bg.surface": on("bg.surface"),
@@ -65,14 +66,13 @@ function backdrops(theme: Theme, set: TokenSet): Record<string, string>[] {
     });
 }
 
-function background(theme: Theme, key: string, surfaces: Record<string, string>): string {
-    if (key in surfaces) return surfaces[key];
+function backgrounds(theme: Theme, key: string, surfaces: Record<string, string>): string[] {
+    if (key in surfaces) return [surfaces[key]];
     const [base, overlay] = key.split("+");
-    const under = key.endsWith(".subtle") ? parseHex(surfaces["bg.surface"]) : parseHex("#000000");
-    let color = parseHex(theme.colors[base]);
-    if (color.a < 1) color = composite(color, under);
-    if (overlay) color = composite(parseHex(theme.colors[`state.${overlay}`]), color);
-    return toHex(color);
+    const color = parseHex(theme.colors[base]);
+    const unders = key.endsWith(".subtle") ? ["bg.surface"] : BACKGROUNDS;
+    const fills = color.a < 1 ? unders.map((k) => composite(color, parseHex(surfaces[k]))) : [color];
+    return fills.map((fill) => toHex(overlay ? composite(parseHex(theme.colors[`state.${overlay}`]), fill) : fill));
 }
 
 export function runChecks(themes: Theme[], set: TokenSet): Check[] {
@@ -81,10 +81,7 @@ export function runChecks(themes: Theme[], set: TokenSet): Check[] {
         const worlds = backdrops(theme, set);
         for (const [fg, bg, minimum] of pairs(theme)) {
             const ratio = Math.min(
-                ...worlds.map((surfaces) => {
-                    const back = parseHex(background(theme, bg, surfaces));
-                    return contrast(parseHex(theme.colors[fg]), back);
-                }),
+                ...worlds.flatMap((surfaces) => backgrounds(theme, bg, surfaces).map((back) => contrast(parseHex(theme.colors[fg]), parseHex(back)))),
             );
             results.push({ theme: theme.id, fg, bg, ratio, minimum, gated: !theme.translucent });
         }

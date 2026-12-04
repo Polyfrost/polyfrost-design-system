@@ -1,8 +1,10 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, from_str};
 
+#[cfg(feature = "share-codes")]
+use super::FontSlotName;
 use super::math::{self, ColorRules};
 use super::{SeedColor, ThemeStyle, is_color, token_index};
 use crate::{Color, Colors, Scheme, Theme, themes};
@@ -25,7 +27,7 @@ pub(super) enum Expr {
     BlackOrWhite(Vec<Expr>),
     Readable(Box<Expr>, Vec<Expr>, f64, Box<Expr>),
     Flatten(Box<Expr>, Box<Expr>),
-    FillForLabel(Box<Expr>, Vec<Expr>, f64, Box<Expr>),
+    FillForLabel(Box<Expr>, Option<Box<Expr>>, Vec<Expr>, f64, Box<Expr>),
 }
 
 #[derive(Debug)]
@@ -75,6 +77,14 @@ pub(super) struct Oc1Rules {
     pub colors: BTreeMap<String, Oc1Color>,
     pub corners: BTreeMap<String, f64>,
     pub default_corners: String,
+    pub font_native: BTreeMap<String, String>,
+    pub font_families: BTreeMap<String, String>,
+    pub font_slots: BTreeMap<ThemeStyle, FontSlotName>,
+    pub font_family_max_length: usize,
+    pub font_size_adjust_min: f64,
+    pub font_size_adjust_max: f64,
+    pub font_text_slots: BTreeMap<String, FontSlotName>,
+    pub font_keep_slots: Vec<FontSlotName>,
     pub glass_min: f64,
     pub glass_max: f64,
     pub glass_default: f64,
@@ -114,7 +124,7 @@ pub(super) struct Rules {
 pub(super) fn rules() -> &'static Rules {
     static RULES_CELL: OnceLock<Rules> = OnceLock::new();
     RULES_CELL.get_or_init(|| {
-        let value: Value = serde_json::from_str(RULES).expect("theme-rules.json is valid JSON");
+        let value: Value = from_str(RULES).expect("theme-rules.json is valid JSON");
         parse_rules(&value).unwrap_or_else(|err| panic!("theme-rules.json: {err}"))
     })
 }
@@ -143,6 +153,7 @@ pub(super) struct Env<'a> {
     pub mode: Scheme,
     pub style: ThemeStyle,
     pub color: &'a ColorRules,
+    pub rgb_seeds: Vec<&'a str>,
 }
 
 impl Env<'_> {
@@ -160,10 +171,17 @@ impl Env<'_> {
     fn eval(&self, expr: &Expr) -> Color {
         match expr {
             Expr::Literal(c) => *c,
-            Expr::Seed(name, token) => self
-                .seeds
-                .get(name)
-                .map_or(self.base[*token], |seed| seed.color),
+            Expr::Seed(name, token) => {
+                let color = self
+                    .seeds
+                    .get(name)
+                    .map_or(self.base[*token], |seed| seed.color());
+                if self.rgb_seeds.contains(&name.as_str()) {
+                    color.with_alpha(255)
+                } else {
+                    color
+                }
+            }
             Expr::Token(i) => self.tokens[*i],
             Expr::Base(i) => self.base[*i],
             Expr::Mode(dark, light) => match self.mode {
@@ -180,10 +198,14 @@ impl Env<'_> {
                     .unwrap_or_else(|| self.eval(fallback))
             }
             Expr::Flatten(color, over) => math::flatten(self.eval(color), self.eval(over)),
-            Expr::FillForLabel(fill, overlays, target, fallback) => {
-                math::fill_for_label(self.eval(fill), &self.all(overlays), *target, self.color)
-                    .unwrap_or_else(|| self.eval(fallback))
-            }
+            Expr::FillForLabel(fill, label, overlays, target, fallback) => math::fill_for_label(
+                self.eval(fill),
+                label.as_ref().map(|label| self.eval(label)),
+                &self.all(overlays),
+                *target,
+                self.color,
+            )
+            .unwrap_or_else(|| self.eval(fallback)),
         }
     }
 
@@ -202,15 +224,19 @@ impl Env<'_> {
 
     fn apply(&mut self, steps: &[Step]) {
         for step in steps {
-            if let Some(styles) = &step.styles {
-                if !styles.contains(&self.style) {
-                    continue;
-                }
+            if step
+                .styles
+                .as_ref()
+                .is_some_and(|styles| !styles.contains(&self.style))
+            {
+                continue;
             }
-            if let Some(condition) = &step.condition {
-                if !self.holds(condition) {
-                    continue;
-                }
+            if step
+                .condition
+                .as_ref()
+                .is_some_and(|condition| !self.holds(condition))
+            {
+                continue;
             }
             let values: Vec<(usize, Color)> =
                 step.set.iter().map(|(i, e)| (*i, self.eval(e))).collect();
@@ -434,6 +460,9 @@ impl Parser<'_> {
             ),
             "fillForLabel" => Expr::FillForLabel(
                 self.boxed(value, "fill", at)?,
+                map.get("label")
+                    .map(|label| self.expr(label, &format!("{at}.label")).map(Box::new))
+                    .transpose()?,
                 self.list(value, "overlays", at)?,
                 target()?,
                 self.boxed(value, "fallback", at)?,
@@ -540,7 +569,7 @@ fn glass_rules(value: &Value, parser: &Parser) -> Parsed<GlassRules> {
 
 fn token_value(path: &str) -> Parsed<Value> {
     for file in TOKEN_FILES {
-        let root: Value = serde_json::from_str(file).map_err(|e| e.to_string())?;
+        let root: Value = from_str(file).map_err(|e| e.to_string())?;
         let mut node = &root;
         let mut found = true;
         for part in path.split('.') {
@@ -625,6 +654,59 @@ fn oc1_rules(value: &Value) -> Parsed<Oc1Rules> {
         .iter()
         .map(|(k, v)| Ok((k.clone(), number(v, &format!("oc1.corners.{k}"))?)))
         .collect::<Parsed<_>>()?;
+    let font = get("font")?;
+    let font_map = |key: &str| -> Parsed<BTreeMap<String, String>> {
+        let here = format!("oc1.font.{key}");
+        object(field(font, key, "oc1.font")?, &here)?
+            .iter()
+            .map(|(k, v)| Ok((k.clone(), string(v, &format!("{here}.{k}"))?)))
+            .collect()
+    };
+    let font_native = font_map("native")?;
+    let font_families = font_map("families")?;
+    for (base, native) in &font_native {
+        if !font_families.contains_key(native) {
+            return Err(format!("oc1.font.native.{base}: {native} is not a font"));
+        }
+    }
+    let font_slots = font_map("slots")?
+        .into_iter()
+        .map(|(k, v)| {
+            let here = format!("oc1.font.slots.{k}");
+            let style =
+                ThemeStyle::from_name(&k).ok_or_else(|| format!("{here}: {k} is not a style"))?;
+            let slot = FontSlotName::from_name(&v)
+                .ok_or_else(|| format!("{here}: {v} is not a font slot"))?;
+            Ok((style, slot))
+        })
+        .collect::<Parsed<_>>()?;
+    let fonts = get("fonts")?;
+    let size_adjust = field(fonts, "sizeAdjust", "oc1.fonts")?;
+    let font_slot = |value: &Value, here: &str| -> Parsed<FontSlotName> {
+        let name = string(value, here)?;
+        FontSlotName::from_name(&name).ok_or_else(|| format!("{here}: {name} is not a font slot"))
+    };
+    let font_text_slots = object(
+        field(fonts, "textSlots", "oc1.fonts")?,
+        "oc1.fonts.textSlots",
+    )?
+    .iter()
+    .map(|(k, v)| {
+        Ok((
+            k.clone(),
+            font_slot(v, &format!("oc1.fonts.textSlots.{k}"))?,
+        ))
+    })
+    .collect::<Parsed<BTreeMap<_, _>>>()?;
+    for name in font_families.keys() {
+        if !font_text_slots.contains_key(name) {
+            return Err(format!("oc1.fonts.textSlots.{name}: missing"));
+        }
+    }
+    let font_keep_slots = array(field(fonts, "slots", "oc1.fonts")?, "oc1.fonts.slots")?
+        .iter()
+        .map(|v| font_slot(v, "oc1.fonts.slots"))
+        .collect::<Parsed<_>>()?;
     let glass = get("glass")?;
     let name = get("name")?;
     Ok(Oc1Rules {
@@ -636,6 +718,23 @@ fn oc1_rules(value: &Value) -> Parsed<Oc1Rules> {
         colors,
         corners,
         default_corners: string(get("defaultCorners")?, "oc1.defaultCorners")?,
+        font_native,
+        font_families,
+        font_slots,
+        font_family_max_length: number(
+            field(fonts, "familyMaxLength", "oc1.fonts")?,
+            "oc1.fonts.familyMaxLength",
+        )? as usize,
+        font_size_adjust_min: number(
+            field(size_adjust, "min", "oc1.fonts.sizeAdjust")?,
+            "oc1.fonts.sizeAdjust.min",
+        )?,
+        font_size_adjust_max: number(
+            field(size_adjust, "max", "oc1.fonts.sizeAdjust")?,
+            "oc1.fonts.sizeAdjust.max",
+        )?,
+        font_text_slots,
+        font_keep_slots,
         glass_min: number(field(glass, "min", "oc1.glass")?, "oc1.glass.min")?,
         glass_max: number(field(glass, "max", "oc1.glass")?, "oc1.glass.max")?,
         glass_default: number(field(glass, "default", "oc1.glass")?, "oc1.glass.default")?,

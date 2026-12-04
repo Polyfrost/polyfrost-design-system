@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
 import { runChecks } from "./checks.ts";
 import type { Check } from "./checks.ts";
-import { blackOrWhite, fillForLabel, flatten, mixOklch, normalizeHex, parseHex, ratio, readable, toHex8, withAlpha } from "./color.ts";
+import { blackOrWhite, fillForLabel, flatten, mixOklch, normalizeHex, parseHex, ratio, readable, toHex, toHex8, withAlpha } from "./color.ts";
 import { validateSchema } from "./schema.ts";
 import type { JsonSchema } from "./schema.ts";
 import { buildThemes, SCHEMES } from "./themes.ts";
@@ -50,7 +50,7 @@ export type ColorExpr =
     | { op: "blackOrWhite"; on: ColorExpr[] }
     | { op: "readable"; color: ColorExpr; on: ColorExpr[]; target: number; fallback: ColorExpr }
     | { op: "flatten"; color: ColorExpr; over: ColorExpr }
-    | { op: "fillForLabel"; fill: ColorExpr; overlays: ColorExpr[]; target: number; fallback: ColorExpr };
+    | { op: "fillForLabel"; fill: ColorExpr; label?: ColorExpr; overlays: ColorExpr[]; target: number; fallback: ColorExpr };
 
 export type NumberExpr = number | { alphaOf: ColorExpr };
 
@@ -90,6 +90,8 @@ export interface ThemeRules {
         colors: Record<string, Oc1Color>;
         corners: Record<string, number>;
         defaultCorners: string;
+        font: { native: Record<string, string>; families: Record<string, string>; slots: Record<ThemeStyle, FontSlotName> };
+        fonts: { familyMaxLength: number; sizeAdjust: { min: number; max: number }; textSlots: Record<string, FontSlotName>; slots: FontSlotName[] };
         glass: { min: number; max: number; default: number; styles: ThemeStyle[] };
         name: { maxLength: number; default: string; remove: string[]; removeControl: boolean };
     };
@@ -119,6 +121,7 @@ export interface ThemeContext {
 
 const COLOR = "^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$";
 const FONT_SLOTS: FontSlotName[] = ["sans", "display", "mono", "pixel"];
+const SIZE_ADJUST = { min: 0.75, max: 1.25 };
 const BASE_FILES = ["color", "foundation", "typography", "contrast", "styles/polyglass", "styles/pixel"];
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
@@ -164,7 +167,7 @@ export function themeSchema(tokens: string[], reserved: string[], rules: ThemeRu
                     family: { type: "string", minLength: 1 },
                     files: { type: "array", items: { type: "string", minLength: 1 } },
                     fallback: { type: "array", items: { type: "string", minLength: 1 } },
-                    "size-adjust": { type: "number", minimum: 0.75, maximum: 1.25 },
+                    "size-adjust": { type: "number", minimum: SIZE_ADJUST.min, maximum: SIZE_ADJUST.max },
                     "pixel-size": { type: "number", exclusiveMinimum: 0 },
                 },
             },
@@ -242,6 +245,7 @@ export function validateRules(rules: ThemeRules, tokens: string[], themeIds: str
                 return color(expr.over, `${at}.over`);
             case "fillForLabel":
                 color(expr.fill, `${at}.fill`);
+                if (expr.label !== undefined) color(expr.label, `${at}.label`);
                 if (!Array.isArray(expr.overlays)) problems.push(`${at}.overlays: must be a list of colors.`);
                 else expr.overlays.forEach((e, i) => color(e, `${at}.overlays.${i}`));
                 number(expr.target, `${at}.target`);
@@ -309,6 +313,36 @@ export function validateRules(rules: ThemeRules, tokens: string[], themeIds: str
             else list.forEach((name, i) => token(name, `glass.baseAlpha.${s}.${i}`));
         }
     }
+    const font = rules.oc1?.font;
+    if (!isObject(font) || !isObject(font.native) || !isObject(font.families) || !isObject(font.slots)) problems.push("oc1.font: must be an object with native, families and slots.");
+    else {
+        const known = Object.keys(font.families);
+        for (const base of Object.keys(rules.oc1.styles ?? {})) {
+            if (!known.includes(font.native[base])) problems.push(`oc1.font.native.${base}: must be one of ${known.join(", ")}.`);
+        }
+        for (const [name, family] of Object.entries(font.families)) {
+            if (typeof family !== "string" || !family) problems.push(`oc1.font.families.${name}: must be a family name.`);
+        }
+        for (const style of new Set(Object.values(rules.oc1.styles ?? {}))) {
+            if (!FONT_SLOTS.includes(font.slots[style])) problems.push(`oc1.font.slots.${style}: must be one of ${FONT_SLOTS.join(", ")}.`);
+        }
+    }
+    const fonts = rules.oc1?.fonts;
+    if (!isObject(fonts) || !isObject(fonts.sizeAdjust) || !isObject(fonts.textSlots) || !Array.isArray(fonts.slots)) {
+        problems.push("oc1.fonts: must be an object with familyMaxLength, sizeAdjust, textSlots and slots.");
+    } else {
+        if (!Number.isInteger(fonts.familyMaxLength) || !(fonts.familyMaxLength > 0)) problems.push("oc1.fonts.familyMaxLength: must be a whole number above 0.");
+        const { min, max } = fonts.sizeAdjust;
+        if (!(typeof min === "number" && typeof max === "number" && SIZE_ADJUST.min <= min && min <= max && max <= SIZE_ADJUST.max)) {
+            problems.push(`oc1.fonts.sizeAdjust: must be a range within ${SIZE_ADJUST.min} to ${SIZE_ADJUST.max}.`);
+        }
+        for (const name of Object.keys(rules.oc1.font?.families ?? {})) {
+            if (!FONT_SLOTS.includes(fonts.textSlots[name])) problems.push(`oc1.fonts.textSlots.${name}: must be one of ${FONT_SLOTS.join(", ")}.`);
+        }
+        fonts.slots.forEach((slot, i) => {
+            if (!FONT_SLOTS.includes(slot)) problems.push(`oc1.fonts.slots.${i}: must be one of ${FONT_SLOTS.join(", ")}.`);
+        });
+    }
     return problems;
 }
 
@@ -319,6 +353,7 @@ interface Env {
     mode: Scheme;
     style: ThemeStyle;
     rules: ThemeRules;
+    rgbSeeds: string[];
 }
 
 function evalNumber(expr: NumberExpr, env: Env): number {
@@ -327,7 +362,10 @@ function evalNumber(expr: NumberExpr, env: Env): number {
 
 function evalColor(expr: ColorExpr, env: Env): string {
     if (typeof expr === "string") return normalizeHex(expr);
-    if ("seed" in expr) return env.seeds[expr.seed] !== undefined ? normalizeHex(env.seeds[expr.seed]) : env.base[env.rules.seeds[expr.seed]];
+    if ("seed" in expr) {
+        const value = env.seeds[expr.seed] !== undefined ? normalizeHex(env.seeds[expr.seed]) : env.base[env.rules.seeds[expr.seed]];
+        return env.rgbSeeds.includes(expr.seed) ? toHex(parseHex(value)) : value;
+    }
     if ("token" in expr) return env.tokens[expr.token];
     if ("base" in expr) return env.base[expr.base];
     if ("mode" in expr) return evalColor(expr.mode[env.mode], env);
@@ -345,7 +383,8 @@ function evalColor(expr: ColorExpr, env: Env): string {
         case "flatten":
             return flatten(evalColor(expr.color, env), evalColor(expr.over, env));
         case "fillForLabel": {
-            const found = fillForLabel(evalColor(expr.fill, env), expr.overlays.map((e) => evalColor(e, env)), expr.target, env.rules.color.readableStep);
+            const label = expr.label === undefined ? undefined : evalColor(expr.label, env);
+            const found = fillForLabel(evalColor(expr.fill, env), expr.overlays.map((e) => evalColor(e, env)), expr.target, env.rules.color.readableStep, label);
             return found ?? evalColor(expr.fallback, env);
         }
     }
@@ -383,14 +422,16 @@ export function resolveTheme(file: ThemeFile, ctx: ThemeContext, options: { high
     if (problems.length) throw new Error(`The theme is invalid:\n${listed(problems)}`);
 
     const base = baseOf(file.style, file.mode, ctx);
-    const env: Env = { seeds: file.seeds ?? {}, base: base.colors, tokens: { ...base.colors }, mode: file.mode, style: file.style, rules: ctx.rules };
-    apply(ctx.rules.rules, env);
     const scale = ctx.rules.glass;
     const glassStyle = scale.styles.includes(file.style);
+    const rgbSeeds = glassStyle ? Object.keys(scale.baseAlpha) : [];
+    const env: Env = { seeds: file.seeds ?? {}, base: base.colors, tokens: { ...base.colors }, mode: file.mode, style: file.style, rules: ctx.rules, rgbSeeds };
+    apply(ctx.rules.rules, env);
     if (glassStyle) {
         for (const [s, keys] of Object.entries(scale.baseAlpha)) {
-            if (env.seeds[s]?.length !== 7) continue;
-            for (const key of keys) env.tokens[key] = env.tokens[key].slice(0, 7) + base.colors[key].slice(7);
+            const seed = env.seeds[s];
+            if (seed === undefined) continue;
+            for (const key of keys) env.tokens[key] = toHex8({ ...parseHex(env.tokens[key]), a: parseHex(seed.length === 9 ? seed : base.colors[key]).a });
         }
     }
     for (const [key, value] of Object.entries(file.tokens ?? {})) env.tokens[key] = normalizeHex(value);
@@ -475,8 +516,9 @@ function withoutFontFiles<T>(theme: T): T {
 export function encodeShareCode(theme: ThemeFile, ctx: ThemeContext): string {
     const problems = validateTheme(theme, ctx);
     if (problems.length) throw new Error(`The theme is invalid:\n${listed(problems)}`);
-    const { prefix, maxLength } = ctx.rules.shareCode;
+    const { prefix, maxLength, maxJsonBytes } = ctx.rules.shareCode;
     const json = JSON.stringify(withoutFontFiles(theme));
+    if (Buffer.byteLength(json, "utf8") > maxJsonBytes) throw new Error(`The theme is too large to share. The limit is ${maxJsonBytes} bytes.`);
     const code = prefix + deflateSync(Buffer.from(json, "utf8"), { level: 9 }).toString("base64url");
     if (code.length > maxLength) throw new Error(`The code is ${code.length} characters long. The limit is ${maxLength}.`);
     return code;
@@ -490,13 +532,30 @@ export function decodeShareCode(code: string, ctx: ThemeContext): ThemeFile {
     return theme as ThemeFile;
 }
 
+function isControl(ch: string): boolean {
+    const c = ch.charCodeAt(0);
+    return c <= 0x1f || (c >= 0x7f && c <= 0x9f);
+}
+
 function cleanName(raw: string, rule: ThemeRules["oc1"]["name"]): string {
-    const control = (ch: string) => {
-        const c = ch.charCodeAt(0);
-        return c <= 0x1f || (c >= 0x7f && c <= 0x9f);
-    };
-    const kept = [...raw].filter((ch) => !rule.remove.includes(ch) && !(rule.removeControl && control(ch))).join("");
+    const kept = [...raw].filter((ch) => !rule.remove.includes(ch) && !(rule.removeControl && isControl(ch))).join("");
     return kept.trim().slice(0, rule.maxLength).trim() || rule.default;
+}
+
+function oc1Fonts(raw: unknown, rule: ThemeRules["oc1"]["fonts"]): Partial<Record<FontSlotName, FontSlot>> {
+    const picks: Partial<Record<FontSlotName, FontSlot>> = {};
+    if (!isObject(raw)) return picks;
+    for (const slot of FONT_SLOTS) {
+        const entry = Object.hasOwn(raw, slot) ? raw[slot] : undefined;
+        if (!isObject(entry) || typeof entry.family !== "string") continue;
+        const family = [...entry.family].filter((ch) => !isControl(ch)).join("").trim().slice(0, rule.familyMaxLength).trim();
+        if (!family) continue;
+        const size = entry["size-adjust"];
+        picks[slot] = typeof size === "number" && Number.isFinite(size)
+            ? { family, "size-adjust": Math.max(rule.sizeAdjust.min, Math.min(rule.sizeAdjust.max, size)) }
+            : { family };
+    }
+    return picks;
 }
 
 export function importOc1(code: string, id: string, ctx: ThemeContext): ThemeFile {
@@ -541,6 +600,16 @@ export function importOc1(code: string, id: string, ctx: ThemeContext): ThemeFil
         const raw = typeof root.glass === "number" && Number.isFinite(root.glass) ? Math.trunc(root.glass) : rule.glass.default;
         theme.glass = Math.max(rule.glass.min, Math.min(rule.glass.max, raw));
     }
+    const native = rule.font.native[base];
+    const named = typeof root.font === "string" ? root.font.toLowerCase() : undefined;
+    const font = named && Object.hasOwn(rule.font.families, named) ? named : native;
+    const picked = oc1Fonts(root.fonts, rule.fonts);
+    const chosen: Partial<Record<FontSlotName, FontSlot>> = {};
+    for (const slot of rule.fonts.slots) if (picked[slot]) chosen[slot] = picked[slot];
+    const text = picked[rule.fonts.textSlots[font]] ?? (font !== native ? { family: rule.font.families[font] } : undefined);
+    if (text) chosen[rule.font.slots[style]] = text;
+    const fonts = Object.fromEntries(FONT_SLOTS.flatMap((slot) => (chosen[slot] ? [[slot, chosen[slot]]] : [])));
+    if (Object.keys(fonts).length) theme.fonts = fonts;
     const problems = validateTheme(theme, ctx);
     if (problems.length) throw new Error(`The imported theme is invalid:\n${listed(problems)}`);
     return theme;

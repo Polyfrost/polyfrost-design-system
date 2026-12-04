@@ -114,6 +114,13 @@ test("the schema rejects values that are not objects", () => {
     for (const value of [null, [], "theme", 1]) assert.ok(validateTheme(value, ctx).length > 0);
 });
 
+test("the schema rejects keys that only exist on Object.prototype", () => {
+    for (const key of ["constructor", "toString", "hasOwnProperty"]) {
+        assert.ok(validateTheme({ ...minimal, [key]: 1 }, ctx).length > 0, key);
+        assert.ok(validateTheme({ ...minimal, seeds: { [key]: "#000000" } }, ctx).length > 0, `seeds.${key}`);
+    }
+});
+
 test("tokens and high-contrast take exactly the semantic color tokens", () => {
     const schema = JSON.parse(themeSchemaJson(ctx));
     const names = schema.$defs.tokens.propertyNames.enum;
@@ -194,6 +201,55 @@ test("the glass section names real styles and tokens and a positive reference", 
     assert.deepEqual(validateRules(broken, ctx.tokens, ids), ["glass.baseAlpha.surface: must be a list of tokens."]);
     delete broken.glass;
     assert.deepEqual(validateRules(broken, ctx.tokens, ids), ["glass: must be an object with styles, reference, tokens and baseAlpha."]);
+});
+
+test("the OC1 font section covers every base and names real slots", () => {
+    const ids = ctx.themes.map((t) => t.id);
+    const broken = structuredClone(ctx.rules) as any;
+    delete broken.oc1.font.native.minecraft;
+    broken.oc1.font.native.polyglass = "comic";
+    broken.oc1.font.slots.pixel = "body";
+    delete broken.oc1.font.slots.polyglass;
+    broken.oc1.font.families.poppins = "";
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids), [
+        'oc1.font.native.polyglass: must be one of poppins, minecraft.',
+        'oc1.font.native.minecraft: must be one of poppins, minecraft.',
+        "oc1.font.families.poppins: must be a family name.",
+        'oc1.font.slots.polyglass: must be one of sans, display, mono, pixel.',
+        'oc1.font.slots.pixel: must be one of sans, display, mono, pixel.',
+    ]);
+    delete broken.oc1.font;
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids), ["oc1.font: must be an object with native, families and slots."]);
+});
+
+test("the OC1 fonts limits fit the theme schema", () => {
+    const ids = ctx.themes.map((t) => t.id);
+    const broken = structuredClone(ctx.rules) as any;
+    broken.oc1.fonts.familyMaxLength = 0;
+    broken.oc1.fonts.sizeAdjust = { min: 0.5, max: 1.25 };
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids), [
+        "oc1.fonts.familyMaxLength: must be a whole number above 0.",
+        "oc1.fonts.sizeAdjust: must be a range within 0.75 to 1.25.",
+    ]);
+    broken.oc1.fonts.sizeAdjust = { min: 1.2, max: 0.8 };
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids).slice(1), ["oc1.fonts.sizeAdjust: must be a range within 0.75 to 1.25."]);
+    delete broken.oc1.fonts;
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids), ["oc1.fonts: must be an object with familyMaxLength, sizeAdjust, textSlots and slots."]);
+});
+
+test("the OC1 fonts slots name real font slots for every OC1 font", () => {
+    const ids = ctx.themes.map((t) => t.id);
+    const broken = structuredClone(ctx.rules) as any;
+    delete broken.oc1.fonts.textSlots.poppins;
+    broken.oc1.fonts.textSlots.minecraft = "body";
+    broken.oc1.fonts.slots = ["display", "body"];
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids), [
+        "oc1.fonts.textSlots.poppins: must be one of sans, display, mono, pixel.",
+        "oc1.fonts.textSlots.minecraft: must be one of sans, display, mono, pixel.",
+        "oc1.fonts.slots.1: must be one of sans, display, mono, pixel.",
+    ]);
+    broken.oc1.fonts.slots = "display";
+    assert.deepEqual(validateRules(broken, ctx.tokens, ids), ["oc1.fonts: must be an object with familyMaxLength, sizeAdjust, textSlots and slots."]);
 });
 
 test("a rule's styles filter only names real styles", () => {

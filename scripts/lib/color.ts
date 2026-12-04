@@ -193,27 +193,31 @@ export function readable(hex: string, backgrounds: string[], target: number, ste
     if (passes(hex)) return toHex8(source);
     const failing = backgrounds.find((bg) => ratio(hex, bg) < target)!;
     const up = ratio("#FFFFFF", failing) > ratio("#000000", failing);
+    return search(source, up, step, passes) ?? search(source, !up, step, passes);
+}
+
+function search(source: Rgba, up: boolean, step: number, accept: (color: string) => boolean): string | undefined {
     const [l, c, h] = oklch(source);
     for (let i = 1; ; i++) {
         const next = Math.max(0, Math.min(1, up ? l + i * step : l - i * step));
         const candidate = toHex8({ ...parseHex(tone(next, c, h)), a: source.a });
-        if (passes(candidate)) return candidate;
+        if (accept(candidate)) return candidate;
         if (next === 0 || next === 1) return undefined;
     }
 }
 
-export function fillForLabel(fill: string, overlays: string[], target: number, step: number): string | undefined {
+export function fillForLabel(fill: string, overlays: string[], target: number, step: number, label?: string): string | undefined {
     const states = (f: string) => [f, ...overlays.map((o) => flatten(o, f))];
     const worst = (label: string, f: string) => Math.min(...states(f).map((s) => ratio(label, s)));
-    const reads = (f: string) => Math.max(worst("#FFFFFF", f), worst("#000000", f)) >= target;
     const source = parseHex(fill);
+    if (label !== undefined) {
+        const fits = (f: string) => worst(label, f) >= target;
+        if (fits(fill)) return toHex8(source);
+        const up = ratio("#FFFFFF", label) > ratio("#000000", label);
+        return search(source, up, step, fits) ?? search(source, !up, step, fits);
+    }
+    const reads = (f: string) => Math.max(worst("#FFFFFF", f), worst("#000000", f)) >= target;
     if (reads(fill)) return toHex8(source);
     const darken = blackOrWhite(states(fill)) === "#FFFFFF";
-    const [l, c, h] = oklch(source);
-    for (let i = 1; ; i++) {
-        const next = Math.max(0, Math.min(1, darken ? l - i * step : l + i * step));
-        const candidate = toHex8({ ...parseHex(tone(next, c, h)), a: source.a });
-        if (reads(candidate)) return candidate;
-        if (next === 0 || next === 1) return undefined;
-    }
+    return search(source, !darken, step, reads);
 }

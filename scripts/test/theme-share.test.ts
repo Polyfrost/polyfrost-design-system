@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { deflateSync, inflateSync } from "node:zlib";
-import { decodeShareCode, encodeShareCode, importOc1, loadThemeContext } from "../lib/theme.ts";
+import { decodeShareCode, encodeShareCode, importOc1, loadThemeContext, resolveTheme } from "../lib/theme.ts";
 import type { ThemeFile } from "../lib/theme.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -71,6 +71,17 @@ test("PT1 codes over 4096 characters are rejected", () => {
     assert.throws(() => decodeShareCode(pack("PT1.", JSON.stringify(big)), ctx), /4096/);
 });
 
+test("PT1 encoding refuses a theme too large for any decoder to inflate", () => {
+    const limit = ctx.rules.shareCode.maxJsonBytes;
+    const wording = `The theme is too large to share. The limit is ${limit} bytes.`;
+    assert.throws(() => encodeShareCode({ ...midnight, author: "a".repeat(limit) }, ctx), { message: wording });
+    assert.throws(() => encodeShareCode({ ...midnight, apps: { oneclient: { blob: "b".repeat(limit) } } }, ctx), { message: wording });
+    const json = (theme: ThemeFile) => Buffer.byteLength(JSON.stringify({ ...theme, fonts: { sans: { family: "Inter", fallback: ["Noto Sans"] }, mono: { family: "JetBrains Mono" } } }), "utf8");
+    const fits = { ...midnight, author: "a".repeat(limit - json({ ...midnight, author: "" })) };
+    assert.equal(json(fits), limit);
+    assert.deepEqual(decodeShareCode(encodeShareCode(fits, ctx), ctx).author, fits.author);
+});
+
 test("broken PT1 codes are rejected", () => {
     assert.throws(() => decodeShareCode("PT2.abc", ctx), /PT1\./);
     assert.throws(() => decodeShareCode("PT1.@@@", ctx), /base64url/);
@@ -123,6 +134,84 @@ test("OC1 glass is kept for PolyGlass only and clamped", () => {
     const none: Record<string, unknown> = { ...oneconfig };
     delete none.glass;
     assert.equal(importOc1(oc1(none), "x", ctx).glass, 0);
+});
+
+test("an OC1 font other than the base's own font goes into the style's text slot", () => {
+    const fonts = (base: string, font: string) => importOc1(oc1({ ...oneconfig, base, font }), "x", ctx).fonts;
+    assert.deepEqual(fonts("polyfrosted", "minecraft"), { sans: { family: "Minecraft" } });
+    assert.deepEqual(fonts("polyglass", "MINECRAFT"), { sans: { family: "Minecraft" } });
+    assert.deepEqual(fonts("minecraft", "Poppins"), { pixel: { family: "Poppins" } });
+});
+
+test("an OC1 font that is the base's own, missing or unknown adds no fonts, as in OneConfig", () => {
+    const cases: [string, unknown][] = [
+        ["polyfrosted", "poppins"],
+        ["polyglass", "poppins"],
+        ["minecraft", "minecraft"],
+        ["polyfrosted", undefined],
+        ["minecraft", undefined],
+        ["polyfrosted", "comic"],
+        ["minecraft", "comic"],
+        ["minecraft", 3],
+        ["minecraft", null],
+    ];
+    for (const [base, font] of cases) {
+        const input: Record<string, unknown> = { ...oneconfig, base, font };
+        if (font === undefined) delete input.font;
+        assert.equal(importOc1(oc1(input), "x", ctx).fonts, undefined, `${base} ${font}`);
+    }
+});
+
+test("an imported OC1 font resolves to the family the built-in style uses for it", () => {
+    const family = (style: string) => ctx.themes.find((t) => t.style === style && t.contrast === "normal")!.fontFamily[0];
+    const resolved = (base: string, font: string) => resolveTheme(importOc1(oc1({ ...oneconfig, base, font }), "x", ctx), ctx).fonts;
+    assert.deepEqual(resolved("polyfrosted", "minecraft"), { sans: { family: family("pixel") } });
+    assert.deepEqual(resolved("minecraft", "poppins"), { pixel: { family: family("flat") } });
+});
+
+test("OC1 fonts go into the theme's font slots, cleaned and clamped as in OneConfig", () => {
+    const fonts = {
+        pixel: { family: "Big" },
+        sans: { family: " \u0007Inter\u009F ", "size-adjust": 1.1 },
+        mono: { family: "JetBrains Mono" },
+        display: { family: `${"x".repeat(63)} yz`, "size-adjust": 2 },
+    };
+    assert.deepEqual(importOc1(oc1({ ...oneconfig, fonts }), "x", ctx).fonts, {
+        sans: { family: "Inter", "size-adjust": 1.1 },
+        display: { family: "x".repeat(63), "size-adjust": 1.25 },
+        mono: { family: "JetBrains Mono" },
+    });
+    const small = importOc1(oc1({ ...oneconfig, fonts: { sans: { family: "Inter", "size-adjust": 0.5 } } }), "x", ctx).fonts;
+    assert.deepEqual(small, { sans: { family: "Inter", "size-adjust": 0.75 } });
+});
+
+test("OC1 fonts skip unknown slots, broken entries, blank families and non-numeric sizes", () => {
+    const fonts = {
+        body: { family: "Comic" },
+        sans: { family: "Pick", "size-adjust": "1.1" },
+        mono: "Fira Code",
+        display: { family: " \u0001 " },
+    };
+    assert.deepEqual(importOc1(oc1({ ...oneconfig, fonts }), "x", ctx).fonts, { sans: { family: "Pick" } });
+    for (const bad of [[], "sans", 3, null, { body: { family: "Comic" } }, { display: { family: 3 } }]) {
+        assert.equal(importOc1(oc1({ ...oneconfig, fonts: bad }), "x", ctx).fonts, undefined, JSON.stringify(bad));
+    }
+});
+
+test("OneConfig's active OC1 text pick goes into the style's text slot and wins over the legacy font", () => {
+    const fonts = (base: string, font: string | undefined, picks: unknown) => {
+        const input: Record<string, unknown> = { ...oneconfig, base, font, fonts: picks };
+        if (font === undefined) delete input.font;
+        return importOc1(oc1(input), "x", ctx).fonts;
+    };
+    assert.deepEqual(fonts("polyglass", "minecraft", { pixel: { family: "Inter", "size-adjust": 1.1 }, sans: { family: "Ignored" } }), { sans: { family: "Inter", "size-adjust": 1.1 } });
+    assert.deepEqual(fonts("polyglass", "minecraft", { sans: { family: "Inter" } }), { sans: { family: "Minecraft" } });
+    assert.deepEqual(fonts("minecraft", "poppins", { sans: { family: "Inter" }, pixel: { family: "Ignored" } }), { pixel: { family: "Inter" } });
+    assert.deepEqual(fonts("minecraft", "poppins", { pixel: { family: "Inter" } }), { pixel: { family: "Poppins" } });
+    assert.deepEqual(fonts("minecraft", undefined, { pixel: { family: "Inter" } }), { pixel: { family: "Inter" } });
+    assert.equal(fonts("minecraft", undefined, { sans: { family: "Inter" } }), undefined);
+    assert.deepEqual(fonts("polyfrosted", "minecraft", { mono: { family: "Fira Code" } }), { sans: { family: "Minecraft" }, mono: { family: "Fira Code" } });
+    assert.deepEqual(fonts("polyfrosted", "minecraft", { pixel: { family: " " } }), { sans: { family: "Minecraft" } });
 });
 
 test("OC1 colors drop alpha where OneConfig does and keep it where it doesn't", () => {

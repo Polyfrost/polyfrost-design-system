@@ -135,6 +135,12 @@ test("readable keeps the alpha of the color", () => {
     assert.ok(ratio(result, "#11171C") >= 4.5);
 });
 
+test("readable tries the other direction before giving up", () => {
+    const result = readable("#555555", ["#777777", "#000000"], 3, readableStep);
+    assert.ok(result, "found nothing");
+    for (const bg of ["#777777", "#000000"]) assert.ok(ratio(result, bg) >= 3, `${result} on ${bg}`);
+});
+
 test("readable gives up when the target can't be met", () => {
     assert.equal(readable("#405DFF", ["#767676"], 7, readableStep), undefined);
     assert.equal(readable("#405DFF26", ["#11171C"], 4.5, readableStep), undefined);

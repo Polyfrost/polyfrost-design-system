@@ -280,11 +280,12 @@ pub(super) fn readable(
     }
     let failing = *backgrounds.iter().find(|bg| ratio(color, **bg) < target)?;
     let up = ratio(WHITE, failing) > ratio(BLACK, failing);
-    search(color, up, rules, passes)
+    search(color, up, rules, passes).or_else(|| search(color, !up, rules, passes))
 }
 
 pub(super) fn fill_for_label(
     fill: Color,
+    label: Option<Color>,
     overlays: &[Color],
     target: f64,
     rules: &ColorRules,
@@ -294,6 +295,14 @@ pub(super) fn fill_for_label(
         list.extend(overlays.iter().map(|o| flatten(*o, f)));
         list
     };
+    if let Some(label) = label {
+        let fits = |f: Color| worst(label, &states(f)) >= target;
+        if fits(fill) {
+            return Some(to_hex8(parse(fill)));
+        }
+        let up = ratio(WHITE, label) > ratio(BLACK, label);
+        return search(fill, up, rules, fits).or_else(|| search(fill, !up, rules, fits));
+    }
     let reads = |f: Color| {
         let all = states(f);
         worst(WHITE, &all).max(worst(BLACK, &all)) >= target

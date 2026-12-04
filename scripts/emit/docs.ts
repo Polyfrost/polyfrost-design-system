@@ -253,7 +253,7 @@ function glassSection(set: TokenSet): string {
     return section(
         "polyglass",
         "PolyGlass",
-        "PolyGlass values are protected and shown exactly as the token files give them. The sample has no blur or lighting, only the fills, borders and text.",
+        "PolyGlass values are shown exactly as the token files set them. The sample has no blur or lighting, only the fills, borders and text.",
         [
             `<div class="glass-backdrop" style="background:${backdrop}">`,
             panel("dark"),
@@ -355,14 +355,14 @@ function themesSection(rules?: ThemeRules): string {
             `<p>A theme is a JSON file, <code>&lt;id&gt;.theme.json</code>, checked by <code>theme.schema.json</code>. It needs <code>format</code>, <code>id</code>, <code>name</code>, <code>style</code> (<code>polyfrost</code>, <code>polyglass</code> or <code>pixel</code>) and <code>mode</code> (<code>dark</code> or <code>light</code>). Everything else is optional: a few <code>seeds</code>, direct <code>tokens</code>, a <code>high-contrast</code> set, <code>shape.radius-scale</code>, <code>glass</code>, font slots and per-app settings under <code>apps</code>. Colors are <code>#RRGGBB</code> or <code>#RRGGBBAA</code>.</p>`,
             `<h3>How a theme is resolved</h3>`,
             `<ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol>`,
-            `<p>Built-in themes are never run through the rules. A theme with no seeds and no tokens is exactly its built-in base.</p>`,
+            `<p>Built-in themes are never run through the rules. Seeds, <code>tokens</code>, <code>high-contrast</code> colors, <code>shape</code>, <code>glass</code> and font slots can all change a theme. A theme that sets none of them matches its built-in base.</p>`,
             `<h3>Seeds</h3>`,
             `<p>Mixing happens in OKLCH. "Readable on" changes only OKLCH lightness until the color meets the contrast target, and falls back to the base value if it can't. Seeds left out keep the base values. If <code>background</code> or <code>surface</code> is seeded, the text, link, border and ring colors that came from the base theme still go through the same "readable on" step. The rows that name those seeds show this. In the <code>pixel</code> style the accent never changes the focus ring, which stays a white or black ring. When neither black nor white reads at 4.5:1 on an accent or status fill at rest, hovered and pressed, the fill's lightness moves away from the better label until one does.</p>`,
             seedRows.length ? table("theme-seed-table", "Seed rules", ["Seed", "Token", "Value"], rows(seedRows)) : "",
             `<h3>High contrast</h3>`,
-            `<p>With high contrast on, the app derives new colors: text is pushed to 7:1, borders and the focus ring to 3:1, and accent and status fills until their labels reach 7:1. A theme's own <code>high-contrast</code> colors then go on top. The focus ring gets thicker and glass turns off. A custom accent is kept only if it reads at 3:1 on the page.</p>`,
+            `<p>With high contrast on, the app derives new colors: backgrounds move lighter or darker if text can't reach 7:1 on them, text is pushed to 7:1, borders and the focus ring to 3:1, and accent and status fills until their labels reach 7:1. A theme's own <code>high-contrast</code> colors then go on top. The focus ring gets thicker and glass turns off. A custom accent is kept only if it reads at 3:1 on the page.</p>`,
             `<h3>Share codes</h3>`,
-            `<p>A share code is <code>${esc(share?.prefix ?? "PT1.")}</code> followed by the theme as minified JSON, deflated and written in base64url. Font files never travel, only family names. Codes longer than ${share?.maxLength ?? 4096} characters are refused. OneConfig's older <code>OC1.</code> codes still import as a style, a mode, color seeds, a radius scale and glass.</p>`,
+            `<p>A share code is <code>${esc(share?.prefix ?? "PT1.")}</code> followed by the theme as minified JSON, deflated and written in base64url. It holds font family names but never font files. Codes longer than ${share?.maxLength ?? 4096} characters are refused. OneConfig's older <code>OC1.</code> codes still import as a style, a mode, color seeds, a radius scale and glass.</p>`,
         ]
             .filter(Boolean)
             .join("\n"),
