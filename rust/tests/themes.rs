@@ -1,6 +1,7 @@
 use polyfrost_design::themes::{self, ALL, DARK, LIGHT};
 use polyfrost_design::{
-    Color, Contrast, Scheme, Style, Theme, easing, layer, radius, space, type_scale,
+    Color, Contrast, Scheme, Style, Theme, duration, easing, font, layer, primitives, radius, size,
+    space, type_scale,
 };
 
 #[test]
@@ -67,11 +68,8 @@ fn foundation_constants_are_exported() {
     assert_eq!(layer::TOOLTIP, 7);
     assert_eq!(easing::STANDARD.x1, 0.33);
     assert_eq!(type_scale::BODY.size, 14.0);
-    assert_eq!(polyfrost_design::duration::MODERATE_MS, 240);
-    assert_eq!(polyfrost_design::font::family::SANS, "Poppins");
-    assert_eq!(polyfrost_design::size::control::MD.height, 32.0);
-    assert_eq!(
-        polyfrost_design::primitives::ACCENT_DEFAULT.to_hex(),
-        "#405DFF"
-    );
+    assert_eq!(duration::MODERATE_MS, 240);
+    assert_eq!(font::family::SANS, "Poppins");
+    assert_eq!(size::control::MD.height, 32.0);
+    assert_eq!(primitives::ACCENT_DEFAULT.to_hex(), "#405DFF");
 }

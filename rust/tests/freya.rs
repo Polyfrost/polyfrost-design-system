@@ -6,7 +6,7 @@ use polyfrost_design::freya::colors_sheet;
 use polyfrost_design::freya::{
     A11yExt, FocusRing, FocusRingExt, input_mode, live_region, ring_visible,
 };
-use polyfrost_design::themes::{DARK, DARK_PIXEL, LIGHT};
+use polyfrost_design::themes::{DARK, DARK_HC, DARK_PIXEL, LIGHT};
 use polyfrost_design::{A11yRole, A11yState, Announcer, InputMode, Prefs, Range, focus};
 
 #[test]
@@ -95,7 +95,7 @@ fn ring_shows_for_keyboard_only() {
             .is_empty()
     );
 
-    let hc = FocusRing::of(&polyfrost_design::themes::DARK_HC, &Prefs::default());
+    let hc = FocusRing::of(&DARK_HC, &Prefs::default());
     assert_eq!(hc.spec.width, focus::RING_HIGH_CONTRAST);
     assert_eq!(ring.wrapper(true, 8.0).style_mut().borders.len(), 1);
 }

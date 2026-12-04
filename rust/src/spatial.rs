@@ -1,3 +1,6 @@
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
+
 const OVERLAP_TOLERANCE: f32 = 0.3;
 const ORTHOGONAL_WEIGHT_SIDEWAYS: f32 = 30.0;
 const ORTHOGONAL_WEIGHT_VERTICAL: f32 = 4.0;
@@ -5,7 +8,7 @@ const OUT_OF_BEAM_PENALTY: f32 = 2.0;
 const CENTRE_WEIGHT: f32 = 0.05;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub enum Direction {
     Up,
     Down,
@@ -20,7 +23,7 @@ impl Direction {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Rect {
     pub left: f32,
     pub top: f32,

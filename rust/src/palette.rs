@@ -1,8 +1,11 @@
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Serialize};
+
 use crate::themes::{DARK, LIGHT};
 use crate::{Color, Scheme, Theme};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Palette {
     #[cfg_attr(feature = "serde", serde(default))]
     pub light: bool,

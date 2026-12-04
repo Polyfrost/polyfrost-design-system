@@ -1,4 +1,11 @@
+#[cfg(feature = "serde")]
+use std::borrow::Cow;
 use std::fmt;
+
+#[cfg(feature = "serde")]
+use serde::de::Error;
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Color {
@@ -88,18 +95,17 @@ impl fmt::Display for Color {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for Color {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+impl Serialize for Color {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(self)
     }
 }
 
 #[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for Color {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
-        Color::from_hex(&value).ok_or_else(|| {
-            serde::de::Error::custom(format!("'{value}' is not a #RRGGBB or #RRGGBBAA color"))
-        })
+impl<'de> Deserialize<'de> for Color {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <Cow<'de, str>>::deserialize(deserializer)?;
+        Color::from_hex(&value)
+            .ok_or_else(|| Error::custom(format!("'{value}' is not a #RRGGBB or #RRGGBBAA color")))
     }
 }

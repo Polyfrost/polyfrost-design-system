@@ -1,7 +1,7 @@
 use accesskit::Live;
 use freya_core::prelude::{
-    AccessibilityExt, AccessibilityRole, ContainerPositionExt, ContainerSizeExt, KeyExt, Rect,
-    State, rect, use_state,
+    AccessibilityExt, AccessibilityRole, ContainerPositionExt, ContainerSizeExt, KeyExt, Overflow,
+    Rect, State, rect, use_state,
 };
 use torin::prelude::{Position, Size};
 
@@ -36,7 +36,7 @@ pub fn live_region(announcer: &Announcer) -> Rect {
         .position(Position::new_absolute())
         .width(Size::px(1.0))
         .height(Size::px(1.0))
-        .overflow(freya_core::prelude::Overflow::Clip)
+        .overflow(Overflow::Clip)
         .a11y_role(AccessibilityRole::Label)
         .a11y_builder(move |node| {
             node.set_value(text.as_str());

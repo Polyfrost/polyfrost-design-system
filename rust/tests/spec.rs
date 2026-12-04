@@ -1,3 +1,4 @@
+use std::fs;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -10,13 +11,15 @@ use polyfrost_design::{
     InputMode, Prefs, ProductKind, TOOLTIP_DELAY_MS, Transition, duration, focus, focus_ring,
     focus_visible,
 };
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, from_str, json};
+#[cfg(feature = "serde")]
+use serde_json::{from_value, to_value};
 
 fn spec() -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../spec/interaction.json");
-    let text = std::fs::read_to_string(&path)
+    let text = fs::read_to_string(&path)
         .unwrap_or_else(|err| panic!("{} is missing ({err})", path.display()));
-    serde_json::from_str(&text).unwrap()
+    from_str(&text).unwrap()
 }
 
 fn ms(value: &Value) -> u64 {
@@ -362,7 +365,7 @@ fn focus_and_motion_match_the_spec() {
             .get("reducedSources")
             .or_else(|| spec[key].get("highSources"))
             .unwrap();
-        assert_eq!(sources, &serde_json::json!(["app", "os"]), "{key}");
+        assert_eq!(sources, &json!(["app", "os"]), "{key}");
     }
 }
 
@@ -371,25 +374,22 @@ fn focus_and_motion_match_the_spec() {
 fn serde_names_match_the_spec_ids() {
     let spec = spec();
     for id in object(&spec["roles"]).keys() {
-        let role: A11yRole = serde_json::from_value(Value::String(id.clone())).unwrap();
+        let role: A11yRole = from_value(Value::String(id.clone())).unwrap();
         assert_eq!(role.id(), id);
     }
     for id in object(&spec["controller"]["families"]).keys() {
-        let f: ControllerFamily = serde_json::from_value(Value::String(id.clone())).unwrap();
+        let f: ControllerFamily = from_value(Value::String(id.clone())).unwrap();
         assert_eq!(f.id(), id);
     }
     for id in spec["controller"]["glyphSetting"].as_array().unwrap() {
-        let s: GlyphSetting = serde_json::from_value(id.clone()).unwrap();
+        let s: GlyphSetting = from_value(id.clone()).unwrap();
         assert_eq!(Value::String(s.id().into()), *id);
     }
     for kind in ProductKind::ALL {
-        assert_eq!(
-            serde_json::to_value(kind).unwrap(),
-            Value::String(kind.id().into())
-        );
+        assert_eq!(to_value(kind).unwrap(), Value::String(kind.id().into()));
     }
     for (id, action) in object(&spec["controller"]["buttons"]) {
-        let button: ControllerButton = serde_json::from_value(Value::String(id.clone())).unwrap();
-        assert_eq!(serde_json::to_value(button.action()).unwrap(), *action);
+        let button: ControllerButton = from_value(Value::String(id.clone())).unwrap();
+        assert_eq!(to_value(button.action()).unwrap(), *action);
     }
 }
