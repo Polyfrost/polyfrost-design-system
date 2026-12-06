@@ -66,7 +66,8 @@ internal class AnchoredPositionProvider(
                     fitsBefore || !flip || !fitsAfter -> before
                     else -> after
                 }
-                x to anchorBounds.top
+                val fitsDown = anchorBounds.top + h <= windowSize.height
+                x to if (fitsDown || !flip) anchorBounds.top else anchorBounds.bottom - h
             }
             else -> {
                 val above = placement == Placement.AboveStart || placement == Placement.AboveCenter || placement == Placement.AboveEnd
