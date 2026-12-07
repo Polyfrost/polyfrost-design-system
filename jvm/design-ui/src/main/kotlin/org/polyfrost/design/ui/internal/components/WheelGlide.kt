@@ -28,6 +28,7 @@ import org.polyfrost.compose.host.wheelInput
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.host.DesignUi
+import java.awt.event.MouseWheelEvent
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -187,9 +188,13 @@ internal class WheelScrollNode(
     }
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
-        if (pass != PointerEventPass.Initial || pointerEvent.type != PointerEventType.Scroll) return
-        val router = currentValueOf(LocalWheelHandler) as? WheelGlideRouter ?: return
-        if (!router.isRouting) return
+        if (pointerEvent.type != PointerEventType.Scroll) return
+        val router = currentValueOf(LocalWheelHandler) as? WheelGlideRouter
+        if (router == null) {
+            if (pass == PointerEventPass.Main) crossAxisFallback(pointerEvent, bounds)
+            return
+        }
+        if (pass != PointerEventPass.Initial || !router.isRouting) return
         val amount = amountOf(pointerEvent.changes.fold(Offset.Zero) { sum, change -> sum + change.scrollDelta })
         if (amount == 0f) return
         val canScroll = if (amount > 0f) state.canScrollForward else state.canScrollBackward
@@ -200,6 +205,16 @@ internal class WheelScrollNode(
         }
         viewportPx = if (orientation == Orientation.Vertical) bounds.height else bounds.width
         pointerEvent.changes.forEach { it.consume() }
+    }
+
+    private fun crossAxisFallback(event: PointerEvent, bounds: IntSize) {
+        if (orientation == Orientation.Vertical || !event.isNotchedWheel || event.changes.any { it.isConsumed }) return
+        val delta = event.wheelScrollDp()
+        if (delta.x != 0f || delta.y == 0f) return
+        if (!(if (delta.y > 0f) state.canScrollForward else state.canScrollBackward)) return
+        viewportPx = bounds.width
+        event.changes.forEach { it.consume() }
+        push(delta)
     }
 
     override fun onCancelPointerInput() {}
@@ -244,6 +259,13 @@ internal class WheelScrollNode(
         else -> delta.y
     }
 }
+
+private val PointerEvent.isNotchedWheel: Boolean
+    get() = when (val native = nativeEvent) {
+        WheelInput.Notched -> true
+        is MouseWheelEvent -> abs(native.preciseWheelRotation - native.wheelRotation) < 0.001
+        else -> false
+    }
 
 private fun capOf(viewportDp: Float): Float = if (viewportDp > 0f) viewportDp else WheelGlide.UNKNOWN_VIEWPORT_DP
 
