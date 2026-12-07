@@ -238,7 +238,11 @@ internal class WheelScrollNode(
         spring.reset()
     }
 
-    private fun amountOf(delta: Offset) = if (orientation == Orientation.Vertical) delta.y else delta.x
+    private fun amountOf(delta: Offset) = when {
+        orientation == Orientation.Vertical -> delta.y
+        delta.x != 0f -> delta.x
+        else -> delta.y
+    }
 }
 
 private fun capOf(viewportDp: Float): Float = if (viewportDp > 0f) viewportDp else WheelGlide.UNKNOWN_VIEWPORT_DP
