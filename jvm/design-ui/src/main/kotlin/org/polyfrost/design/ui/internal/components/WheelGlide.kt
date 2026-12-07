@@ -28,7 +28,6 @@ import org.polyfrost.compose.host.wheelInput
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.host.DesignUi
-import java.awt.event.MouseWheelEvent
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -61,6 +60,7 @@ public class WheelGlideRouter : WheelHandler {
     private var reached = false
     private var reachedWidthDp = 0f
     private var reachedHeightDp = 0f
+    private var reaches = 0
 
     private val fallbackX = WheelSpring()
     private val fallbackY = WheelSpring()
@@ -79,6 +79,7 @@ public class WheelGlideRouter : WheelHandler {
         reached = false
         reachedWidthDp = 0f
         reachedHeightDp = 0f
+        reaches = 0
         try {
             send()
         } finally {
@@ -103,6 +104,7 @@ public class WheelGlideRouter : WheelHandler {
         for (i in changes.indices) delta += changes[i].scrollDelta
         if (event.wheelInput == WheelInput.Precise) return delta * (-WheelGlide.PRECISE_DP * density)
         if (!routing || Motion.reduced) return delta * (-WheelGlide.NOTCH_DP * density)
+        reaches++
         if (!reached) {
             reached = true
             reachedWidthDp = bounds.width / density
@@ -131,6 +133,10 @@ public class WheelGlideRouter : WheelHandler {
     }
 
     internal val isRouting: Boolean get() = routing
+
+    internal val reachCount: Int get() = reaches
+
+    internal val isTaken: Boolean get() = claimant != null || blocked
 
     internal fun claim(node: WheelScrollNode) {
         claimant = node
@@ -176,6 +182,7 @@ internal class WheelScrollNode(
     private var glide: Job? = null
     private var pushNanos = 0L
     private var viewportPx = 0
+    private var reachesAtMain = 0
 
     fun update(state: ScrollableState, orientation: Orientation, contain: () -> Boolean) {
         if (state !== this.state || orientation != this.orientation) {
@@ -189,13 +196,17 @@ internal class WheelScrollNode(
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
         if (pointerEvent.type != PointerEventType.Scroll) return
-        val router = currentValueOf(LocalWheelHandler) as? WheelGlideRouter
-        if (router == null) {
-            if (pass == PointerEventPass.Main) crossAxisFallback(pointerEvent, bounds)
-            return
+        val router = (currentValueOf(LocalWheelHandler) as? WheelGlideRouter)?.takeIf { it.isRouting }
+        when (pass) {
+            PointerEventPass.Initial -> if (router != null) route(router, pointerEvent, bounds)
+            PointerEventPass.Main -> reachesAtMain = router?.reachCount ?: 0
+            PointerEventPass.Final -> crossAxis(router, pointerEvent, bounds)
         }
-        if (pass != PointerEventPass.Initial || !router.isRouting) return
-        val amount = amountOf(pointerEvent.changes.fold(Offset.Zero) { sum, change -> sum + change.scrollDelta })
+    }
+
+    private fun route(router: WheelGlideRouter, event: PointerEvent, bounds: IntSize) {
+        val delta = event.changes.fold(Offset.Zero) { sum, change -> sum + change.scrollDelta }
+        val amount = if (orientation == Orientation.Vertical) delta.y else delta.x
         if (amount == 0f) return
         val canScroll = if (amount > 0f) state.canScrollForward else state.canScrollBackward
         when {
@@ -204,17 +215,19 @@ internal class WheelScrollNode(
             else -> return
         }
         viewportPx = if (orientation == Orientation.Vertical) bounds.height else bounds.width
-        pointerEvent.changes.forEach { it.consume() }
+        event.changes.forEach { it.consume() }
     }
 
-    private fun crossAxisFallback(event: PointerEvent, bounds: IntSize) {
-        if (orientation == Orientation.Vertical || !event.isNotchedWheel || event.changes.any { it.isConsumed }) return
+    private fun crossAxis(router: WheelGlideRouter?, event: PointerEvent, bounds: IntSize) {
+        if (orientation == Orientation.Vertical || event.wheelInput != WheelInput.Notched) return
+        if (event.changes.any { it.isConsumed }) return
+        if (router != null && (router.isTaken || router.reachCount != reachesAtMain)) return
         val delta = event.wheelScrollDp()
         if (delta.x != 0f || delta.y == 0f) return
         if (!(if (delta.y > 0f) state.canScrollForward else state.canScrollBackward)) return
         viewportPx = bounds.width
         event.changes.forEach { it.consume() }
-        push(delta)
+        if (router != null) router.claim(this) else push(delta)
     }
 
     override fun onCancelPointerInput() {}
@@ -259,13 +272,6 @@ internal class WheelScrollNode(
         else -> delta.y
     }
 }
-
-private val PointerEvent.isNotchedWheel: Boolean
-    get() = when (val native = nativeEvent) {
-        WheelInput.Notched -> true
-        is MouseWheelEvent -> abs(native.preciseWheelRotation - native.wheelRotation) < 0.001
-        else -> false
-    }
 
 private fun capOf(viewportDp: Float): Float = if (viewportDp > 0f) viewportDp else WheelGlide.UNKNOWN_VIEWPORT_DP
 
