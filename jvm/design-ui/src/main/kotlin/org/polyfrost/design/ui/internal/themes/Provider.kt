@@ -114,8 +114,6 @@ private fun pixelGridDensity(designWidth: Dp, designHeight: Dp, theme: UITheme):
             (window.height * EDGE_MARGIN_FRACTION) / designHeight.toPx(),
         )
     }
-    val snap = pixelGridMode == 1 || (pixelGridMode == 0 && theme.isMinecraft)
-    val base = if (snap) pixelGridScale(1f, headroom) else headroom
     var percent by remember { mutableStateOf(uiScalePercent) }
     LaunchedEffect(uiScalePercent) {
         if (percent != uiScalePercent) {
@@ -123,15 +121,23 @@ private fun pixelGridDensity(designWidth: Dp, designHeight: Dp, theme: UITheme):
             percent = uiScalePercent
         }
     }
-    val user = base * percent.coerceIn(50f, 200f) / 100f
-    val scale = when {
-        percent == 100f -> base
-        snap -> user * snapScaleToNearestStep(gridAnchorPx(user))
-        else -> user
-    }
+    val scale = pixelGridUiScale(gridAnchorPx(1f), headroom, percent, pixelGridMode, theme.isMinecraft)
     return remember(density, scale) {
         if (scale == 1f) density else Density(density.density * scale, density.fontScale)
     }
+}
+
+/**
+ * Every theme starts from the grid-snapped fit so 100% is the same size whichever theme is active.
+ * Only themes that snap (pixel fonts, or Pixel Grid set to Always) round the chosen percent too, so the
+ * others keep smooth per-percent scaling. Pixel Grid set to Never uses the exact fit.
+ */
+internal fun pixelGridUiScale(anchorPx: Float, headroom: Float, percent: Float, mode: Int, minecraftTheme: Boolean): Float {
+    val base = if (mode == 2) headroom else snapScaleToPixelGrid(anchorPx, headroom)
+    if (percent == 100f) return base
+    val user = base * percent.coerceIn(50f, 200f) / 100f
+    val snap = mode == 1 || (mode == 0 && minecraftTheme)
+    return if (snap) user * snapScaleToNearestStep(anchorPx * user) else user
 }
 
 internal fun snapScaleToPixelGrid(anchorPx: Float, max: Float): Float {

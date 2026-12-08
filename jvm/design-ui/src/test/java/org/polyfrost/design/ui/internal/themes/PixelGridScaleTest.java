@@ -104,4 +104,27 @@ class PixelGridScaleTest {
     void aDegenerateAnchorIsLeftAlone() {
         assertEquals(1f, ProviderKt.snapScaleToPixelGrid(0f, 2f), 1e-4f);
     }
+
+    @Test
+    void everyThemeIsTheSameSizeAtOneHundredPercent() {
+        float minecraft = ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 100f, 0, true);
+        float other = ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 100f, 0, false);
+        assertEquals(20f / ANCHOR_PX, minecraft, 1e-4f);
+        assertEquals(minecraft, other, 1e-4f);
+    }
+
+    @Test
+    void aThemeWithoutPixelFontsStillScalesByThePercent() {
+        assertEquals(20f / ANCHOR_PX * 1.03f, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 103f, 0, false), 1e-4f);
+    }
+
+    @Test
+    void theMinecraftThemeStillRoundsTheChosenPercentToTheGrid() {
+        assertEquals(25f / ANCHOR_PX, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 120f, 0, true), 1e-4f);
+    }
+
+    @Test
+    void pixelGridNeverKeepsTheExactWindowFit() {
+        assertEquals(FIT_1440P, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 100f, 2, true), 1e-4f);
+    }
 }
