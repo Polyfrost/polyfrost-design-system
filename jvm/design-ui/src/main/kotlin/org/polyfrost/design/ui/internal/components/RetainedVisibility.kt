@@ -176,6 +176,23 @@ public fun RetainedVisibility(
     }
 }
 
+@Deprecated("Read LocalShellTransition.current.alpha instead", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun RetainedVisibility(
+    visible: Boolean,
+    enter: FiniteAnimationSpec<Float>,
+    exit: FiniteAnimationSpec<Float>,
+    modifier: Modifier = Modifier,
+    alphaMultiplier: Float = 1f,
+    hiddenScale: Float = 0.9f,
+    openKey: Any? = null,
+    content: @Composable (alpha: Float) -> Unit,
+) {
+    RetainedVisibility(visible, enter, exit, modifier, alphaMultiplier, hiddenScale, openKey) {
+        content(LocalShellTransition.current.alpha)
+    }
+}
+
 @Composable
 internal fun RetainedPopup(
     positionProvider: PopupPositionProvider,
