@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -146,23 +145,20 @@ public fun RetainedVisibility(
     alphaMultiplier: Float = 1f,
     hiddenScale: Float = 0.9f,
     openKey: Any? = null,
-    content: @Composable (alpha: Float) -> Unit,
+    content: @Composable () -> Unit,
 ) {
     val hiddenScale = if (Motion.reduced) 1f else hiddenScale
     val progress = remember(openKey) { Animatable(0f) }
-    LaunchedEffect(openKey, visible) {
+    LaunchedEffect(progress, visible) {
         progress.animateTo(if (visible) 1f else 0f, if (visible) enter else exit)
     }
 
-    val alpha = progress.value * alphaMultiplier
-    val scale = hiddenScale + (1f - hiddenScale) * progress.value
-
-    val progressState = remember(progress) { derivedStateOf { progress.value } }
+    val progressState = rememberUpdatedState(progress)
     val alphaMultiplierState = rememberUpdatedState(alphaMultiplier)
-    val shellTransition = remember(progress, hiddenScale) {
+    val shellTransition = remember(hiddenScale) {
         ShellTransition(
-            progressProvider = { progressState.value },
-            alphaProvider = { progressState.value * alphaMultiplierState.value },
+            progressProvider = { progressState.value.value },
+            alphaProvider = { progressState.value.value * alphaMultiplierState.value },
             hiddenScale = hiddenScale,
         )
     }
@@ -170,14 +166,30 @@ public fun RetainedVisibility(
     Box(
         modifier = modifier
             .graphicsLayer {
-                this.alpha = alpha
+                this.alpha = shellTransition.alpha
+                val scale = shellTransition.scale
                 scaleX = scale
                 scaleY = scale
             }
     ) {
-        CompositionLocalProvider(LocalShellTransition provides shellTransition) {
-            content(alpha)
-        }
+        CompositionLocalProvider(LocalShellTransition provides shellTransition, content = content)
+    }
+}
+
+@Deprecated("Read LocalShellTransition.current.alpha instead", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun RetainedVisibility(
+    visible: Boolean,
+    enter: FiniteAnimationSpec<Float>,
+    exit: FiniteAnimationSpec<Float>,
+    modifier: Modifier = Modifier,
+    alphaMultiplier: Float = 1f,
+    hiddenScale: Float = 0.9f,
+    openKey: Any? = null,
+    content: @Composable (alpha: Float) -> Unit,
+) {
+    RetainedVisibility(visible, enter, exit, modifier, alphaMultiplier, hiddenScale, openKey) {
+        content(LocalShellTransition.current.alpha)
     }
 }
 
