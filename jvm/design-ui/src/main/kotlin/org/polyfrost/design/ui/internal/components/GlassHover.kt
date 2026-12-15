@@ -100,7 +100,8 @@ public fun Modifier.glassHover(shape: Shape, pull: Dp = 1.dp): Modifier {
                 val reach = max(size.width, size.height) * (if (Motion.reduced) 1f else 0.25f + b)
                 drawOutline(
                     outline,
-                    Brush.radialGradient(listOf(Color.White.copy(alpha = glow * (1f - b)), Color.White.copy(alpha = 0f)), center = pressedAt, radius = reach),
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = glow), Color.White.copy(alpha = 0f)), center = pressedAt, radius = reach),
+                    alpha = 1f - b,
                 )
             }
         }
