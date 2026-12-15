@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.themedScrollbarStyle
 import org.polyfrost.design.ui.host.DesignUi
@@ -108,12 +109,13 @@ public fun pixelGridScale(scale: Float, max: Float, anchorSp: Float = GRID_ANCHO
 private fun pixelGridDensity(designWidth: Dp, designHeight: Dp, theme: UITheme): Density {
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize
+    val maxDensity = LocalMaxDensity.current
     val headroom = with(density) {
         minOf(
             (window.width  * EDGE_MARGIN_FRACTION) / designWidth.toPx(),
             (window.height * EDGE_MARGIN_FRACTION) / designHeight.toPx(),
         )
-    }
+    }.coerceAtMost(maxDensity / density.density)
     val snap = pixelGridMode == 1 || (pixelGridMode == 0 && theme.isMinecraft)
     val base = if (snap) pixelGridScale(1f, headroom) else headroom
     var percent by remember { mutableStateOf(uiScalePercent) }
