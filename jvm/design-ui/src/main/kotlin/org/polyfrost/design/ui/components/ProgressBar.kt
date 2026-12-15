@@ -17,13 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -96,6 +97,7 @@ public fun ProgressBar(
     }
     val bar = if (thickness.isSpecified) thickness else ProgressBarDefaults.thickness(size)
     val vertical = orientation == Orientation.Vertical
+    val segmentPath = remember { Path() }
     Box(
         Modifier
             .then(modifier)
@@ -110,11 +112,19 @@ public fun ProgressBar(
                 val length = if (vertical) area.height else area.width
                 val corner = if (rounded) CornerRadius(area.minDimension / 2f) else CornerRadius.Zero
                 fun segment(from: Float, extent: Float, alpha: Float = 1f) {
-                    if (vertical) {
-                        drawRoundRect(brush, Offset(0f, length - from - extent), Size(area.width, extent), corner, alpha)
+                    val lead = if (rounded && from <= 0f) area.minDimension else 0f
+                    val end = CornerRadius(if (rounded) minOf(area.minDimension, extent) / 2f else 0f)
+                    val start = if (lead > 0f) CornerRadius.Zero else end
+                    val near = from - lead
+                    val far = from + extent
+                    val bounds = if (vertical) {
+                        RoundRect(0f, length - far, area.width, length - near, end, end, start, start)
                     } else {
-                        drawRoundRect(brush, Offset(from, 0f), Size(extent, area.height), corner, alpha)
+                        RoundRect(near, 0f, far, area.height, start, end, end, start)
                     }
+                    segmentPath.reset()
+                    segmentPath.addRoundRect(bounds)
+                    drawPath(segmentPath, brush, alpha)
                 }
                 drawRoundRect(track, cornerRadius = corner)
                 when {
