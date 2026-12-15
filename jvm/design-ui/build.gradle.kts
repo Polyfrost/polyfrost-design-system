@@ -36,7 +36,7 @@ sourceSets.main {
 
 dependencies {
     api(project(":design-tokens"))
-    api("org.polyfrost:polycompose-core:3.1.0")
+    api("org.polyfrost:polycompose-core:3.2.0")
     api("net.kyori:adventure-api:4.25.0")
     implementation("net.kyori:adventure-text-serializer-plain:4.25.0")
     implementation("org.jetbrains:annotations:26.1.0")
