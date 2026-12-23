@@ -13,12 +13,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.format.Style
-import org.polyfrost.design.ui.host.DesignUi
+import dev.deftu.textile.minecraft.MCTextStyle
 import org.polyfrost.design.ui.internal.fonts.FontSizing
 import org.polyfrost.design.ui.internal.themes.LocalTheme
-import net.kyori.adventure.text.format.TextDecoration as KyoriDecoration
+import dev.deftu.textile.Text as TextileText
 
 private val LEGACY_CHAR = '§'
 
@@ -167,23 +165,21 @@ public fun StyledText(
 public fun legacyText(text: String): AnnotatedString =
     if (text.indexOf(LEGACY_CHAR) >= 0) parseLegacyFormatting(text, Color.Unspecified) else AnnotatedString(text)
 
-public fun componentText(component: Component): AnnotatedString = buildAnnotatedString { appendComponent(component, Style.empty()) }
-
-private fun AnnotatedString.Builder.appendComponent(component: Component, inherited: Style) {
-    val style = component.style().merge(inherited, Style.Merge.Strategy.IF_ABSENT_ON_TARGET)
-    withStyle(componentSpanStyle(style)) {
-        append(parseLegacyFormatting(DesignUi.host.resolveComponent(component.children(emptyList())), Color.Unspecified))
+public fun componentText(text: TextileText): AnnotatedString = buildAnnotatedString {
+    text.forEachRun { run ->
+        withStyle(componentSpanStyle(MCTextStyle.from(run.style))) {
+            append(parseLegacyFormatting(run.content, Color.Unspecified))
+        }
     }
-    component.children().forEach { appendComponent(it, style) }
 }
 
-private fun componentSpanStyle(style: Style): SpanStyle {
-    val strikethrough = style.hasDecoration(KyoriDecoration.STRIKETHROUGH)
-    val underlined = style.hasDecoration(KyoriDecoration.UNDERLINED)
+private fun componentSpanStyle(style: MCTextStyle): SpanStyle {
+    val strikethrough = style.isStrikethrough == true
+    val underlined = style.isUnderlined == true
     return SpanStyle(
-        color = style.color()?.let { Color(it.value()).copy(alpha = 1f) } ?: Color.Unspecified,
-        fontWeight = if (style.hasDecoration(KyoriDecoration.BOLD)) FontWeight.Bold else null,
-        fontStyle = if (style.hasDecoration(KyoriDecoration.ITALIC)) FontStyle.Italic else null,
+        color = style.color?.let { Color(it.rgb).copy(alpha = 1f) } ?: Color.Unspecified,
+        fontWeight = if (style.isBold == true) FontWeight.Bold else null,
+        fontStyle = if (style.isItalic == true) FontStyle.Italic else null,
         textDecoration = when {
             strikethrough && underlined -> TextDecoration.combine(listOf(TextDecoration.LineThrough, TextDecoration.Underline))
             strikethrough -> TextDecoration.LineThrough
