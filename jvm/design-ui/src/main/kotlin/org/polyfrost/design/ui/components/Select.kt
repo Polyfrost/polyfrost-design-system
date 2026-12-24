@@ -282,10 +282,17 @@ private fun SelectField(
         expanded -> accent.copy(alpha = EXPANDED_TINT_ALPHA).compositeOver(fieldFill)
         else -> fieldFill
     }
-    val content by Motion.animateColorAsState(
+    val valueColor by Motion.animateColorAsState(
         when {
             accentOpen -> theme.accentTextColor
             muted -> theme.mutedText
+            else -> theme.textColor
+        },
+        Motion.colorSpec(),
+    )
+    val chevronColor by Motion.animateColorAsState(
+        when {
+            accentOpen -> theme.accentTextColor
             hovered || expanded -> theme.textColor
             else -> theme.textColorSecondary
         },
@@ -326,8 +333,8 @@ private fun SelectField(
                     Text(leadingLabel, Modifier.padding(end = ButtonDefaults.contentSpacing), labelColor, textStyle, 1, TextOverflow.Clip, softWrap = false)
                 }
                 Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
-                    SelectValueText(text, styled, Modifier.weight(1f, fill = false).padding(end = ButtonDefaults.contentSpacing), textStyle) { content }
-                    Icon("up", null, Modifier.size(metrics.iconSize).graphicsLayer { rotationZ = chevron }, tintProducer = { content })
+                    SelectValueText(text, styled, Modifier.weight(1f, fill = false).padding(end = ButtonDefaults.contentSpacing), textStyle) { valueColor }
+                    Icon("up", null, Modifier.size(metrics.iconSize).graphicsLayer { rotationZ = chevron }, tintProducer = { chevronColor })
                 }
             } else if (leadingLabel != null) {
                 Row(
@@ -336,13 +343,13 @@ private fun SelectField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(leadingLabel, Modifier, labelColor, textStyle, 1, TextOverflow.Clip, softWrap = false)
-                    SelectValueText(text, styled, Modifier.weight(1f, fill = false), textStyle) { content }
+                    SelectValueText(text, styled, Modifier.weight(1f, fill = false), textStyle) { valueColor }
                 }
             } else {
-                SelectValueText(text, styled, Modifier.weight(1f, fill = false).padding(end = ButtonDefaults.contentSpacing), textStyle) { content }
+                SelectValueText(text, styled, Modifier.weight(1f, fill = false).padding(end = ButtonDefaults.contentSpacing), textStyle) { valueColor }
             }
             if (valueAlignment == SelectValueAlignment.Start) {
-                Icon("up", null, Modifier.size(metrics.iconSize).graphicsLayer { rotationZ = chevron }, tintProducer = { content })
+                Icon("up", null, Modifier.size(metrics.iconSize).graphicsLayer { rotationZ = chevron }, tintProducer = { chevronColor })
             }
         }
         menu()
