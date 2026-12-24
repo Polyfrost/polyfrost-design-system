@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -46,6 +47,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.roundToIntRect
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.Controllers
@@ -146,6 +149,15 @@ public fun Modifier.contextMenu(
     onOpened: (() -> Unit)? = null,
     popupSounds: Boolean = false,
     entries: () -> List<MenuEntry>,
+): Modifier = contextMenu(null, enabled, onOpened, popupSounds, entries)
+
+@ExperimentalDesignUiApi
+public fun Modifier.contextMenu(
+    bounds: Rect?,
+    enabled: Boolean = true,
+    onOpened: (() -> Unit)? = null,
+    popupSounds: Boolean = false,
+    entries: () -> List<MenuEntry>,
 ): Modifier {
     if (!enabled) return this
     return composed {
@@ -154,7 +166,7 @@ public fun Modifier.contextMenu(
             logMissingHost()
             Modifier
         } else {
-            Modifier.contextMenuTrigger(host, onOpened, entries, popupSounds)
+            Modifier.contextMenuTrigger(host, onOpened, entries, popupSounds, bounds?.roundToIntRect())
         }
     }
 }
@@ -167,6 +179,7 @@ internal class OpenContextMenu(
     val locals: CompositionLocalContext? = null,
     val source: State<() -> List<MenuEntry>>? = null,
     val popupSounds: Boolean = false,
+    val bounds: IntRect? = null,
 )
 
 internal data class PressKey(val id: PointerId, val uptime: Long)
@@ -224,10 +237,12 @@ internal fun Modifier.contextMenuTrigger(
     onOpened: (() -> Unit)?,
     entries: () -> List<MenuEntry>,
     popupSounds: Boolean = false,
+    bounds: IntRect? = null,
 ): Modifier {
     val entriesState = rememberUpdatedState(entries)
     val latestEntries by entriesState
     val latestPopupSounds by rememberUpdatedState(popupSounds)
+    val latestBounds by rememberUpdatedState(bounds)
     val latestOpened by rememberUpdatedState(onOpened)
     val currentHost by rememberUpdatedState(DesignUi.current)
     val latestLocals by rememberUpdatedState(currentCompositionLocalContext)
@@ -241,7 +256,7 @@ internal fun Modifier.contextMenuTrigger(
         val list = latestEntries()
         if (list.isEmpty()) return false
         val center = Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
-        host.show(OpenContextMenu(coordinates.localToWindow(center).round(), list, null, restoreFocus, latestLocals, entriesState, latestPopupSounds))
+        host.show(OpenContextMenu(coordinates.localToWindow(center).round(), list, null, restoreFocus, latestLocals, entriesState, latestPopupSounds, latestBounds))
         latestOpened?.invoke()
         return true
     }
@@ -267,7 +282,7 @@ internal fun Modifier.contextMenuTrigger(
                     val list = latestEntries()
                     if (list.isEmpty()) continue
                     event.changes.forEach { it.consume() }
-                    host.claim(key, OpenContextMenu(coordinates.localToWindow(change.position).round(), list, null, restoreFocus.takeIf { anchor.focused }, latestLocals, entriesState, latestPopupSounds), latestOpened)
+                    host.claim(key, OpenContextMenu(coordinates.localToWindow(change.position).round(), list, null, restoreFocus.takeIf { anchor.focused }, latestLocals, entriesState, latestPopupSounds, latestBounds), latestOpened)
                     awaitPointerEvent(PointerEventPass.Final)
                     host.commit(key)
                 }
@@ -299,10 +314,10 @@ internal fun ContextMenuLayer(host: ContextMenuHostState) {
         }
         val locals = menu.locals
         if (locals == null) {
-            ContextMenuPopup(menu.at, false, entries, Modifier, refresh, menu.popupSounds) { host.close(menu) }
+            ContextMenuPopup(menu.at, false, entries, Modifier, refresh, menu.popupSounds, menu.bounds) { host.close(menu) }
         } else {
             CompositionLocalProvider(locals) {
-                ContextMenuPopup(menu.at, false, entries, Modifier, refresh, menu.popupSounds) { host.close(menu) }
+                ContextMenuPopup(menu.at, false, entries, Modifier, refresh, menu.popupSounds, menu.bounds) { host.close(menu) }
             }
         }
     }
@@ -316,11 +331,12 @@ private fun ContextMenuPopup(
     modifier: Modifier,
     refresh: (() -> Unit)?,
     popupSounds: Boolean = false,
+    bounds: IntRect? = null,
     onDismiss: () -> Unit,
 ) {
     EscapeCloses(onDismiss)
     PopupSounds(popupSounds)
-    val provider = remember(at, relative) { PointPosition(at, relative) }
+    val provider = remember(at, relative, bounds) { PointPosition(at, relative, bounds) }
     RetainedPopup(provider, onDismiss, true) {
         CompositionLocalProvider(LocalMenuRefresh provides refresh) {
             MenuList(entries, onDismiss, modifier)

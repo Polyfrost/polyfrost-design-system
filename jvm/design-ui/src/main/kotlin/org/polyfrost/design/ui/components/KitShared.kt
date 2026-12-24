@@ -19,14 +19,16 @@ import org.polyfrost.design.ui.a11y.notFocusable
 internal fun Modifier.swallowClicks(): Modifier =
     notFocusable().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
 
-internal class PointPosition(private val at: IntOffset, private val relative: Boolean) : PopupPositionProvider {
+internal class PointPosition(private val at: IntOffset, private val relative: Boolean, private val bounds: IntRect? = null) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val window = IntRect(IntOffset.Zero, windowSize)
+        val area = bounds?.intersect(window)?.takeUnless { it.isEmpty } ?: window
         val point = if (relative) anchorBounds.topLeft + at else at
-        val x = if (point.x + popupContentSize.width <= windowSize.width) point.x else point.x - popupContentSize.width
-        val y = if (point.y + popupContentSize.height <= windowSize.height) point.y else point.y - popupContentSize.height
+        val x = if (point.x + popupContentSize.width <= area.right) point.x else point.x - popupContentSize.width
+        val y = if (point.y + popupContentSize.height <= area.bottom) point.y else point.y - popupContentSize.height
         return IntOffset(
-            x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
-            y.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),
+            x.coerceIn(area.left, (area.right - popupContentSize.width).coerceAtLeast(area.left)),
+            y.coerceIn(area.top, (area.bottom - popupContentSize.height).coerceAtLeast(area.top)),
         )
     }
 }

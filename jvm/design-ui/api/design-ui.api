@@ -764,7 +764,9 @@ public final class org/polyfrost/design/ui/components/MenuKt {
 	public static final fun MenuList (Ljava/util/List;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lorg/polyfrost/design/ui/components/MenuItemSize;Lkotlin/jvm/functions/Function3;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun MenuSurface-EUb7tLY (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ProvideMenuSurface (Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun contextMenu (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/geometry/Rect;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
 	public static final fun contextMenu (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun contextMenu$default (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/geometry/Rect;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun contextMenu$default (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static final fun rememberContextMenuState (ZLandroidx/compose/runtime/Composer;II)Lorg/polyfrost/design/ui/components/ContextMenuState;
 }
