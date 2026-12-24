@@ -133,13 +133,17 @@ private fun pixelGridDensity(designWidth: Dp, designHeight: Dp, theme: UITheme):
  * Every theme starts from the grid-snapped fit so 100% is the same size whichever theme is active.
  * Only themes that snap (pixel fonts, or Pixel Grid set to Always) round the chosen percent too, so the
  * others keep smooth per-percent scaling. Pixel Grid set to Never uses the exact fit.
+ * The window can cap the 100% size between two steps, so rounding never crosses the 100% size. When the window
+ * can't fit even the smallest step, sizes below that step scale smoothly. A lower percent is never bigger.
  */
 internal fun pixelGridUiScale(anchorPx: Float, headroom: Float, percent: Float, mode: Int, minecraftTheme: Boolean): Float {
     val base = if (mode == 2) headroom else snapScaleToPixelGrid(anchorPx, headroom)
     if (percent == 100f) return base
     val user = base * percent.coerceIn(50f, 200f) / 100f
     val snap = mode == 1 || (mode == 0 && minecraftTheme)
-    return if (snap) user * snapScaleToNearestStep(anchorPx * user) else user
+    if (!snap || maxOf(headroom, user) < MIN_EM_PX / anchorPx) return user
+    val snapped = snapScaleToNearestStep(anchorPx, user)
+    return if (percent < 100f) minOf(snapped, base) else maxOf(snapped, base)
 }
 
 internal fun snapScaleToPixelGrid(anchorPx: Float, max: Float): Float {
@@ -151,9 +155,9 @@ internal fun snapScaleToPixelGrid(anchorPx: Float, max: Float): Float {
     return if (scale <= max) scale else max
 }
 
-internal fun snapScaleToNearestStep(anchorPx: Float): Float {
-    if (anchorPx <= 0f) return 1f
-    return (round(anchorPx / EM_STEP_PX) * EM_STEP_PX).coerceAtLeast(MIN_EM_PX) / anchorPx
+internal fun snapScaleToNearestStep(anchorPx: Float, scale: Float): Float {
+    if (anchorPx <= 0f) return scale
+    return (round(anchorPx * scale / EM_STEP_PX) * EM_STEP_PX).coerceAtLeast(MIN_EM_PX) / anchorPx
 }
 
 @Composable

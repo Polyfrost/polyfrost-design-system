@@ -29,6 +29,7 @@ package org.polyfrost.design.ui.internal.themes;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PixelGridScaleTest {
     private static final float ANCHOR_PX = 14f;
@@ -42,6 +43,8 @@ class PixelGridScaleTest {
     private static final float FIT_1080P = 1.2423f;
 
     private static final float FIT_720P = 0.8929f;
+
+    private static final float FIT_480P = 0.5526f;
 
     @Test
     void growsIntoWhateverSpareRoomTheWindowHas() {
@@ -95,9 +98,9 @@ class PixelGridScaleTest {
 
     @Test
     void aChosenScaleRoundsToTheNearestGridStepEvenPastTheWindow() {
-        assertEquals(15f / 16.5f, ProviderKt.snapScaleToNearestStep(16.5f), 1e-4f);
-        assertEquals(25f / 23f, ProviderKt.snapScaleToNearestStep(23f), 1e-4f);
-        assertEquals(10f / 6f, ProviderKt.snapScaleToNearestStep(6f), 1e-4f);
+        assertEquals(15f / 16.5f, ProviderKt.snapScaleToNearestStep(16.5f, 1f), 1e-4f);
+        assertEquals(25f / 23f, ProviderKt.snapScaleToNearestStep(23f, 1f), 1e-4f);
+        assertEquals(10f / 6f, ProviderKt.snapScaleToNearestStep(6f, 1f), 1e-4f);
     }
 
     @Test
@@ -132,5 +135,31 @@ class PixelGridScaleTest {
     @Test
     void pixelGridAlwaysRoundsTheChosenPercentForEveryTheme() {
         assertEquals(25f / ANCHOR_PX, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 120f, 1, false), 1e-4f);
+    }
+
+    @Test
+    void aWindowTooSmallForTheGridScalesSmoothlyUntilTheFirstStepFits() {
+        for (int mode = 0; mode <= 1; mode++) {
+            boolean minecraft = mode == 0;
+            assertEquals(FIT_480P, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_480P, 100f, mode, minecraft), 1e-4f);
+            assertEquals(FIT_480P * 0.95f, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_480P, 95f, mode, minecraft), 1e-4f);
+            assertEquals(FIT_480P * 1.05f, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_480P, 105f, mode, minecraft), 1e-4f);
+            assertEquals(15f / ANCHOR_PX, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_480P, 200f, mode, minecraft), 1e-4f);
+        }
+    }
+
+    @Test
+    void aLowerPercentIsNeverBiggerAtAnyWindowSize() {
+        for (float anchor : new float[]{7f, ANCHOR_PX, 21f, 28f}) {
+            for (int fit = 20; fit <= 500; fit++) {
+                float headroom = fit / 100f;
+                float previous = 0f;
+                for (float percent = 50f; percent <= 200f; percent += 0.25f) {
+                    float scale = ProviderKt.pixelGridUiScale(anchor, headroom, percent, 1, false);
+                    assertTrue(scale >= previous, "anchor " + anchor + ", headroom " + headroom + ", " + percent + "%");
+                    previous = scale;
+                }
+            }
+        }
     }
 }
