@@ -98,9 +98,9 @@ class PixelGridScaleTest {
 
     @Test
     void aChosenScaleRoundsToTheNearestGridStepEvenPastTheWindow() {
-        assertEquals(15f / 16.5f, ProviderKt.snapScaleToNearestStep(16.5f), 1e-4f);
-        assertEquals(25f / 23f, ProviderKt.snapScaleToNearestStep(23f), 1e-4f);
-        assertEquals(10f / 6f, ProviderKt.snapScaleToNearestStep(6f), 1e-4f);
+        assertEquals(15f / 16.5f, ProviderKt.snapScaleToNearestStep(16.5f, 1f), 1e-4f);
+        assertEquals(25f / 23f, ProviderKt.snapScaleToNearestStep(23f, 1f), 1e-4f);
+        assertEquals(10f / 6f, ProviderKt.snapScaleToNearestStep(6f, 1f), 1e-4f);
     }
 
     @Test
@@ -154,9 +154,9 @@ class PixelGridScaleTest {
             for (int fit = 20; fit <= 500; fit++) {
                 float headroom = fit / 100f;
                 float previous = 0f;
-                for (int percent = 50; percent <= 200; percent++) {
+                for (float percent = 50f; percent <= 200f; percent += 0.25f) {
                     float scale = ProviderKt.pixelGridUiScale(anchor, headroom, percent, 1, false);
-                    assertTrue(scale >= previous - 1e-4f, "anchor " + anchor + ", headroom " + headroom + ", " + percent + "%");
+                    assertTrue(scale >= previous, "anchor " + anchor + ", headroom " + headroom + ", " + percent + "%");
                     previous = scale;
                 }
             }

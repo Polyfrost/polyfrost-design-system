@@ -141,8 +141,8 @@ internal fun pixelGridUiScale(anchorPx: Float, headroom: Float, percent: Float, 
     if (percent == 100f) return base
     val user = base * percent.coerceIn(50f, 200f) / 100f
     val snap = mode == 1 || (mode == 0 && minecraftTheme)
-    if (!snap || maxOf(headroom, user) * anchorPx < MIN_EM_PX) return user
-    val snapped = user * snapScaleToNearestStep(anchorPx * user)
+    if (!snap || maxOf(headroom, user) < MIN_EM_PX / anchorPx) return user
+    val snapped = snapScaleToNearestStep(anchorPx, user)
     return if (percent < 100f) minOf(snapped, base) else maxOf(snapped, base)
 }
 
@@ -155,9 +155,9 @@ internal fun snapScaleToPixelGrid(anchorPx: Float, max: Float): Float {
     return if (scale <= max) scale else max
 }
 
-internal fun snapScaleToNearestStep(anchorPx: Float): Float {
-    if (anchorPx <= 0f) return 1f
-    return (round(anchorPx / EM_STEP_PX) * EM_STEP_PX).coerceAtLeast(MIN_EM_PX) / anchorPx
+internal fun snapScaleToNearestStep(anchorPx: Float, scale: Float): Float {
+    if (anchorPx <= 0f) return scale
+    return (round(anchorPx * scale / EM_STEP_PX) * EM_STEP_PX).coerceAtLeast(MIN_EM_PX) / anchorPx
 }
 
 @Composable
