@@ -5,8 +5,6 @@ package org.polyfrost.design.ui.host
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.InternalDesignUiApi
 import org.polyfrost.design.ui.components.StatusTone
@@ -26,8 +24,6 @@ public interface PolyHost {
     public fun resolveText(value: Any): String? = null
 
     public fun wrapPlatformText(value: Any): Any? = null
-
-    public fun resolveComponent(component: Component): String = PlainTextComponentSerializer.plainText().serialize(component)
 
     public fun openLink(url: String): Boolean = false
 

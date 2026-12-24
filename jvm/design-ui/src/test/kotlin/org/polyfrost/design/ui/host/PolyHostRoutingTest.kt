@@ -3,7 +3,7 @@
 package org.polyfrost.design.ui.host
 
 import androidx.compose.ui.graphics.Color
-import net.kyori.adventure.text.Component
+import dev.deftu.textile.Text
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -146,16 +146,15 @@ class PolyHostRoutingTest {
 
     @Test
     fun platformTextIsWrappedByTheHost() {
-        val wrapped = Component.text("Wrapped")
+        val wrapped = Text.literal("Wrapped")
         host.wrapped["raw"] = wrapped
         assertSame(wrapped, platformText("raw"))
         assertEquals("other", platformText("other"))
     }
 
     @Test
-    fun componentTextResolvesThroughTheHost() {
-        host.resolved = "§cHosted"
-        val text = componentText(Component.text("raw"))
+    fun componentTextReadsFormattingCodes() {
+        val text = componentText(Text.literal("§cHosted"))
         assertEquals("Hosted", text.text)
         assertTrue(text.spanStyles.any { it.item.color == Color(0xFFFF5555) })
     }
@@ -237,7 +236,7 @@ class PolyHostRoutingTest {
         assertEquals("Esc to cancel", RadialMenuDefaults.hint(RadialMenuInput.Pointer))
         assertFalse(Toasts.show("Nobody", StatusTone.Info, 2000L).isShowing)
         assertEquals("raw", platformText("raw"))
-        assertEquals("raw", componentText(Component.text("raw")).text)
+        assertEquals("raw", componentText(Text.literal("raw")).text)
     }
 
     private class FakeToast(val text: String, val tone: StatusTone, val durationMillis: Long) : PolyToast {
@@ -266,7 +265,6 @@ class PolyHostRoutingTest {
         var loads = 0
         var accentValue = PolyAccent.Default
         val wrapped = HashMap<Any, Any>()
-        var resolved: String? = null
 
         override val narratorActive: Boolean get() = narrator
 
@@ -284,8 +282,6 @@ class PolyHostRoutingTest {
         override fun clipboardText(): String? = clipboard
 
         override fun wrapPlatformText(value: Any): Any? = wrapped[value]
-
-        override fun resolveComponent(component: Component): String = resolved ?: super.resolveComponent(component)
 
         override val pixelRatio: Float get() = ratio
 

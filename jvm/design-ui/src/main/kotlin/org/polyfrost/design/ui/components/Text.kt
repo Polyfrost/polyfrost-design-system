@@ -14,7 +14,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.ComponentLike
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.host.DesignUi
@@ -23,6 +22,7 @@ import org.polyfrost.design.ui.internal.components.componentText
 import org.polyfrost.design.ui.internal.components.legacyText
 import org.polyfrost.design.ui.theme.PolyTheme
 import java.util.concurrent.ConcurrentHashMap
+import dev.deftu.textile.Text as TextileText
 
 private val LOGGER = LogManager.getLogger("DesignUI")
 
@@ -71,7 +71,7 @@ public fun Text(
 @ExperimentalDesignUiApi
 @Composable
 public fun Text(
-    text: Component,
+    text: TextileText,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     style: TextStyle = PolyTheme.typography.body,
@@ -84,6 +84,30 @@ public fun Text(
 ) {
     val annotated = remember(text) { componentText(text) }
     StyledText(annotated, modifier, color, style, maxLines, overflow, softWrap, textAlign, colorProducer, onTextLayout)
+}
+
+@Deprecated("Use the overload that takes a Textile Text", level = DeprecationLevel.HIDDEN)
+@ExperimentalDesignUiApi
+@Composable
+public fun Text(
+    text: Component,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle = PolyTheme.typography.body,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    softWrap: Boolean = true,
+    textAlign: TextAlign? = null,
+    colorProducer: ColorProducer? = null,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+) {
+    val converted = remember(text) {
+        when (val value = platformText(text)) {
+            is TextileText -> value
+            else -> TextileText.literal(unsupportedText(value))
+        }
+    }
+    Text(converted, modifier, color, style, maxLines, overflow, softWrap, textAlign, colorProducer, onTextLayout)
 }
 
 @ExperimentalDesignUiApi
@@ -107,6 +131,11 @@ public fun Text(
 
 internal fun platformText(text: Any): Any = runCatching { DesignUi.host.wrapPlatformText(text) }.getOrNull() ?: text
 
+private fun unsupportedText(value: Any): String {
+    if (warnedTextTypes.add(value.javaClass)) LOGGER.warn("Text does not support {}; drawing its toString() instead", value.javaClass.name)
+    return value.toString()
+}
+
 @Composable
 private fun AnyText(
     text: Any,
@@ -120,14 +149,10 @@ private fun AnyText(
     when (val value = platformText(text)) {
         is String -> Text(value, modifier, color, style, maxLines, overflow, textAlign = textAlign, legacyFormatting = true)
         is AnnotatedString -> Text(value, modifier, color, style, maxLines, overflow, textAlign = textAlign)
-        is Component -> Text(value, modifier, color, style, maxLines, overflow, textAlign = textAlign)
-        is ComponentLike -> Text(value.asComponent(), modifier, color, style, maxLines, overflow, textAlign = textAlign)
+        is TextileText -> Text(value, modifier, color, style, maxLines, overflow, textAlign = textAlign)
         is Iterable<*> -> Column(modifier) {
             for (line in value) if (line != null) AnyText(line, Modifier, color, style, textAlign, maxLines, overflow)
         }
-        else -> {
-            if (warnedTextTypes.add(value.javaClass)) LOGGER.warn("Text does not support {}; drawing its toString() instead", value.javaClass.name)
-            Text(value.toString(), modifier, color, style, maxLines, overflow, textAlign = textAlign, legacyFormatting = true)
-        }
+        else -> Text(unsupportedText(value), modifier, color, style, maxLines, overflow, textAlign = textAlign, legacyFormatting = true)
     }
 }
