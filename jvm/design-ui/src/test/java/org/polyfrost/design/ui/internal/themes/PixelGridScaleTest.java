@@ -126,5 +126,11 @@ class PixelGridScaleTest {
     @Test
     void pixelGridNeverKeepsTheExactWindowFit() {
         assertEquals(FIT_1440P, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 100f, 2, true), 1e-4f);
+        assertEquals(FIT_1440P * 1.2f, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 120f, 2, true), 1e-4f);
+    }
+
+    @Test
+    void pixelGridAlwaysRoundsTheChosenPercentForEveryTheme() {
+        assertEquals(25f / ANCHOR_PX, ProviderKt.pixelGridUiScale(ANCHOR_PX, FIT_1440P, 120f, 1, false), 1e-4f);
     }
 }
