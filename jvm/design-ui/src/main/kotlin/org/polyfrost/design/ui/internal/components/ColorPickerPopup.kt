@@ -710,6 +710,7 @@ public fun ColorPickerPopup(
                     hexText = filtered
                     hexToColor(filtered)?.let { c ->
                         model.applyFrom(c)
+                        alphaText = (model.alpha * 100f).roundToInt().toString()
                         save()
                     }
                 },
