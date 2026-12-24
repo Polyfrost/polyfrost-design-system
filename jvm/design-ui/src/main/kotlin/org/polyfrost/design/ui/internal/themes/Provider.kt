@@ -133,8 +133,8 @@ private fun pixelGridDensity(designWidth: Dp, designHeight: Dp, theme: UITheme):
  * Every theme starts from the grid-snapped fit so 100% is the same size whichever theme is active.
  * Only themes that snap (pixel fonts, or Pixel Grid set to Always) round the chosen percent too, so the
  * others keep smooth per-percent scaling. Pixel Grid set to Never uses the exact fit.
- * The window can cap the 100% size between two steps, or below the smallest one. Rounding then never crosses
- * the 100% size, and sizes below the smallest step scale smoothly, so a lower percent is never bigger.
+ * The window can cap the 100% size between two steps, so rounding never crosses the 100% size. When the window
+ * can't fit even the smallest step, sizes below that step scale smoothly. A lower percent is never bigger.
  */
 internal fun pixelGridUiScale(anchorPx: Float, headroom: Float, percent: Float, mode: Int, minecraftTheme: Boolean): Float {
     val base = if (mode == 2) headroom else snapScaleToPixelGrid(anchorPx, headroom)
